@@ -38,7 +38,7 @@ public class Shooter {
     double LOWER_POS = 0.0;
 
     public double hood_angle_to_pos(double angle) {
-        return LOWER_POS + (angle - LOWER_ANGLE) * ((UPPER_POS - LOWER_POS) / (UPPER_ANGLE - LOWER_ANGLE);
+        return LOWER_POS + (angle - LOWER_ANGLE) * ((UPPER_POS - LOWER_POS) / (UPPER_ANGLE - LOWER_ANGLE));
     }
 
     Sotm sotm = new Sotm();
@@ -70,8 +70,8 @@ public class Shooter {
     }
 
     public void initLoopShooter() {
-        turretPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        flywheelPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        turretPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, false, 0.0, 0.0);
+        flywheelPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, true, 0.0, 0.0);
     }
 
     public void loopShooter(Follower follower) {

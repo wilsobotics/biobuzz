@@ -29,6 +29,10 @@ public final class FieldFrame {
         return Angles.wrap(rad + quarterTurns * Math.PI / 2);
     }
 
+    public double headingToManual(double rad) {
+        return Angles.wrap(rad - quarterTurns * Math.PI / 2);
+    }
+
     private static double[] rotate(double x, double y, int q) {
         double dx = x - 72;
         double dy = y - 72;

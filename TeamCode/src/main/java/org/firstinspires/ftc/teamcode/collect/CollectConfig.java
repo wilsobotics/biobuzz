@@ -9,7 +9,9 @@ public final class CollectConfig {
     }
 
     // frames
-    public static double PEDRO_ROTATION_DEG = 0;   // manual frame -> Pedro frame, multiples of 90
+    // manual frame -> Pedro frame, multiples of 90. 180 = the drivetrain's Pedro Visualizer path (2 Dec 2026):
+    // red wall at x = 144, audience wall at y = 144, red garden in the top-right corner.
+    public static double PEDRO_ROTATION_DEG = 180;
     public static double DASH_ROTATION_DEG = 0;    // Pedro frame -> dashboard drawing
 
     // robot + intake (Weaver geometry)

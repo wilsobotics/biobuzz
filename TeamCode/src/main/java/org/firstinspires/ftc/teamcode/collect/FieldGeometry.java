@@ -62,8 +62,27 @@ public final class FieldGeometry {
         return a == Alliance.RED ? new FieldRect(0, 0, 72, 144) : new FieldRect(72, 0, 144, 144);
     }
 
-    public static List<Zone> staticObstacles(FieldFrame f) {
+    /** Perimeter wall thickness used for the wall obstacles (outside the 144 in field). */
+    public static final double WALL_THICKNESS_IN = 6.0;
+
+    /** The four perimeter walls as obstacles just outside the field (same in every frame). */
+    public static List<Zone> walls() {
+        double t = WALL_THICKNESS_IN;
         ArrayList<Zone> out = new ArrayList<Zone>();
+        out.add(box(-t, -t, 0, 144 + t));
+        out.add(box(144, -t, 144 + t, 144 + t));
+        out.add(box(0, -t, 144, 0));
+        out.add(box(0, 144, 144, 144 + t));
+        return out;
+    }
+
+    private static Zone box(double x0, double y0, double x1, double y1) {
+        return new PolygonZone(new Point(x0, y0), new Point(x1, y0), new Point(x1, y1), new Point(x0, y1));
+    }
+
+    /** Hive bases, flowers and the perimeter walls, in the Pedro frame. */
+    public static List<Zone> staticObstacles(FieldFrame f) {
+        ArrayList<Zone> out = new ArrayList<Zone>(walls());
         for (FieldRect b : hiveBases()) {
             out.add(rectZone(b, f));
         }

@@ -22,6 +22,14 @@ public final class CollectConfig {
     public static double ROBOT_LENGTH_IN = 18.0;
     public static double ROBOT_WIDTH_IN = 18.0;
     public static double CLEARANCE_IN = 2.0;
+    /**
+     * A ball closer than this to an obstacle (hive base, flower, wall) is approached front-intake
+     * first, facing the obstacle, instead of Weaver's robot-centre-over-the-ball (which needs
+     * half the robot + clearance of room around the ball).
+     */
+    public static double TOUCH_TRIGGER_IN = 15.0;
+    /** How far the intake mouth goes past the ball centre on such an approach. */
+    public static double TOUCH_PUSH_IN = 2.0;
     public static int MAX_WEAVER_TARGETS = 7;      // Weaver's exact-ordering cap
 
     // field

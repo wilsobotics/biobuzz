@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.collect;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.pedropathing.math.Pose;
@@ -13,6 +14,7 @@ import org.firstinspires.ftc.teamcode.perception.Angles;
 import org.firstinspires.ftc.teamcode.perception.BallClass;
 import org.firstinspires.ftc.teamcode.perception.BallMap;
 import org.firstinspires.ftc.teamcode.perception.MapBall;
+import org.firstinspires.ftc.teamcode.perception.PerceptionConfig;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -162,10 +164,10 @@ public class CollectPlannerTest {
         AllowedArea area = new AllowedArea(req, frame);
         List<ObstacleProvider> none = Collections.<ObstacleProvider>emptyList();
         List<Zone> inside = planner.obstacles(robot, area, none);
-        assertEquals(7, inside.size());                      // 6 static + the opponent-half barrier
+        assertEquals(11, inside.size());                     // 10 static + the opponent-half barrier
         assertTrue(anyContains(inside, 100, 20));
         List<Zone> across = planner.obstacles(new Pose(100, 20, 0), area, none);
-        assertEquals(6, across.size());                      // no barrier: it must be able to drive home
+        assertEquals(10, across.size());                     // no barrier: it must be able to drive home
         assertFalse(anyContains(across, 100, 20));
     }
 
@@ -235,14 +237,41 @@ public class CollectPlannerTest {
     }
 
     @Test
-    public void ballsHardAgainstABaseAreSkipped() {
-        // Known limit: Weaver drives the robot CENTRE over a target and keeps it half-width + clearance
-        // (9 + 2 = 11 in) off every obstacle, so a ball closer than ~11 in to a base or flower cannot be
-        // planned (the brain holds it and retries). Fix idea: offset the target to an intake-touch pose.
+    public void ballNearAnObstacleIsAimedAtTheFrontIntakeTouchPose() {
+        // Pedro 180: the right-hand hive base is x 94-97. Ball 5 in to its right.
+        List<Zone> obstacles = FieldGeometry.staticObstacles(new FieldFrame(180));
+        Point touch = CollectPlanner.touchPoint(102, 72, obstacles);
+        assertNotNull(touch);
+        double back = PerceptionConfig.INTAKE_REACH_IN - CollectConfig.TOUCH_PUSH_IN;
+        assertEquals(102 + back, touch.getX(), 0.05);
+        assertEquals(72, touch.getY(), 0.05);
+        assertEquals(Math.PI, Math.abs(touch.getHeadingRad()), 0.01);       // facing the base
+        // The intake mouth reaches past the ball centre.
+        double mouthX = touch.getX() + PerceptionConfig.INTAKE_REACH_IN * Math.cos(touch.getHeadingRad());
+        assertEquals(102 - CollectConfig.TOUCH_PUSH_IN, mouthX, 0.05);
+        assertNull("open floor keeps Weaver's own approach", CollectPlanner.touchPoint(120, 30, obstacles));
+    }
+
+    @Test
+    public void ballsHardAgainstABaseAWallOrAFlowerAreReachable() {
         FieldFrame pp = new FieldFrame(180);
         CollectPlanner p = new CollectPlanner(pp);
-        MapSeeds.confirmed(map, BallClass.POLLEN, 104.0, 72.0);   // 7 in outside a base
-        assertEquals(null, p.plan(new Pose(130, 72, Math.PI), map.all(), FieldGeometry.staticObstacles(pp)));
+        List<Zone> obstacles = FieldGeometry.staticObstacles(pp);
+        double[][] balls = {
+                {102, 72},    // 5 in right of a hive base
+                {90, 72},     // 4 in inside the same base, under the hive
+                {139, 30},    // 5 in off the red wall
+                {110, 140},   // 4 in off the audience wall
+                {134, 96}};   // beside the red-wall flower (Pedro 144,96)
+        for (double[] xy : balls) {
+            map = new BallMap();
+            MapSeeds.confirmed(map, BallClass.POLLEN, xy[0], xy[1]);
+            CollectPlanner.Plan plan = p.plan(new Pose(115, 40, Math.PI / 2), map.all(), obstacles);
+            assertNotNull("ball " + xy[0] + "," + xy[1] + ": " + p.lastError(), plan);
+            Point touch = CollectPlanner.touchPoint(xy[0], xy[1], obstacles);
+            Point end = plan.preview.get(plan.preview.size() - 1);
+            assertTrue("ends at the touch pose for " + xy[0] + "," + xy[1], touch.distanceTo(end) < 1.0);
+        }
     }
 
     @Test

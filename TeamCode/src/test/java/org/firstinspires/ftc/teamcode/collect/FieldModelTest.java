@@ -39,8 +39,9 @@ public class FieldModelTest {
     }
 
     @Test
-    public void staticObstaclesAreTheTwoHiveBasesAndFourFlowers() {
-        assertEquals(6, FieldGeometry.staticObstacles(new FieldFrame(0)).size());
+    public void staticObstaclesAreTheWallsTheTwoHiveBasesAndFourFlowers() {
+        assertEquals(10, FieldGeometry.staticObstacles(new FieldFrame(0)).size());
+        assertEquals(4, FieldGeometry.walls().size());
         FieldRect[] bases = FieldGeometry.hiveBases();
         assertEquals(2, bases.length);
         assertEquals(FieldGeometry.HIVE.minX, bases[0].minX, 1e-9);

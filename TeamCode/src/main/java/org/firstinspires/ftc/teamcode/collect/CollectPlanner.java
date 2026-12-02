@@ -7,10 +7,12 @@ import com.skeletonarmy.marrow.weaver.PathConfig;
 import com.skeletonarmy.marrow.weaver.PathResult;
 import com.skeletonarmy.marrow.weaver.PedroPathingConverter;
 import com.skeletonarmy.marrow.weaver.Weaver;
+import com.skeletonarmy.marrow.weaver.WeaverBuilder;
 import com.skeletonarmy.marrow.zones.Point;
 import com.skeletonarmy.marrow.zones.Zone;
 
 import org.firstinspires.ftc.teamcode.perception.MapBall;
+import org.firstinspires.ftc.teamcode.perception.PerceptionConfig;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -117,31 +119,40 @@ public final class CollectPlanner {
             lastError = "no targets";
             return null;
         }
-        ArrayList<Point> points = new ArrayList<Point>();
+        // Weaver puts the intake at the robot centre; ours is INTAKE_REACH_IN in front. A ball near an
+        // obstacle is aimed at the pose where our intake reaches it instead (see touchPoint()).
+        ArrayList<Point> aims = new ArrayList<Point>();
+        WeaverBuilder builder = Weaver.builder()
+                .start(PedroPathingConverter.toPoint(robot))
+                .obstacles(obstacles);
         for (MapBall b : targets) {
-            points.add(new Point(b.x(), b.y()));
+            Point touch = touchPoint(b.x(), b.y(), obstacles);
+            if (touch != null) {
+                builder.addTarget(touch, HeadingPolicy.LOCKED);
+                aims.add(touch);
+            } else {
+                Point plain = new Point(b.x(), b.y());
+                builder.addTarget(plain);
+                aims.add(plain);
+            }
         }
         try {
-            PathResult r = Weaver.builder()
-                    .start(PedroPathingConverter.toPoint(robot))
-                    .targets(points)
-                    .obstacles(obstacles)
-                    .build();
+            PathResult r = builder.build();
             ArrayList<MapBall> visited = new ArrayList<MapBall>();
-            ArrayList<MapBall> remaining = new ArrayList<MapBall>(targets);
+            boolean[] used = new boolean[targets.size()];
             for (Point p : r.getVisitedTargets()) {
-                MapBall best = null;
+                int best = -1;
                 double bestD = 0.5;
-                for (MapBall b : remaining) {
-                    double d = b.distanceTo(p.getX(), p.getY());
+                for (int i = 0; i < aims.size(); i++) {
+                    double d = used[i] ? Double.POSITIVE_INFINITY : aims.get(i).distanceTo(p);
                     if (d <= bestD) {
-                        best = b;
+                        best = i;
                         bestD = d;
                     }
                 }
-                if (best != null) {
-                    visited.add(best);
-                    remaining.remove(best);
+                if (best >= 0) {
+                    visited.add(targets.get(best));
+                    used[best] = true;
                 }
             }
             if (visited.isEmpty()) {
@@ -153,6 +164,39 @@ public final class CollectPlanner {
             lastError = e.toString();
             return null;
         }
+    }
+
+    /**
+     * For a ball within TOUCH_TRIGGER_IN of an obstacle: the robot pose (centre and heading) at which
+     * our front intake, INTAKE_REACH_IN ahead of the centre, has pushed TOUCH_PUSH_IN past the ball,
+     * approaching straight away from the nearest obstacle. Null for a ball in open floor (Weaver's
+     * centre-over-the-ball path picks it up on the way), inside an obstacle, or with no clear normal.
+     */
+    static Point touchPoint(double bx, double by, List<Zone> obstacles) {
+        Zone nearest = null;
+        double dMin = Double.POSITIVE_INFINITY;
+        Point ball = new Point(bx, by);
+        for (Zone z : obstacles) {
+            double d = z.distanceTo(ball);
+            if (d < dMin) {
+                dMin = d;
+                nearest = z;
+            }
+        }
+        if (nearest == null || dMin >= CollectConfig.TOUCH_TRIGGER_IN || dMin <= 1e-6) {
+            return null;
+        }
+        double e = 0.25;
+        double nx = nearest.distanceTo(new Point(bx + e, by)) - nearest.distanceTo(new Point(bx - e, by));
+        double ny = nearest.distanceTo(new Point(bx, by + e)) - nearest.distanceTo(new Point(bx, by - e));
+        double n = Math.hypot(nx, ny);
+        if (n < 1e-9 || Double.isNaN(n)) {
+            return null;
+        }
+        nx /= n;
+        ny /= n;
+        double back = Math.max(0, PerceptionConfig.INTAKE_REACH_IN - CollectConfig.TOUCH_PUSH_IN);
+        return new Point(bx + back * nx, by + back * ny, Math.atan2(-ny, -nx));
     }
 
     /**

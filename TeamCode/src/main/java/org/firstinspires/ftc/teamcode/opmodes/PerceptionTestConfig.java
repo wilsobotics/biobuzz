@@ -21,8 +21,8 @@ public final class PerceptionTestConfig {
 
     /**
      * Weaver Plan Test demo balls (pollen), Pedro "x,y;x,y;...". Default: a spill around the
-     * HIVE on the red side, as after a TIP, 11+ in from the A-frame bases: Weaver cannot plan to a
-     * ball closer to an obstacle than the robot half-width + clearance. Source DEMO only.
+     * HIVE on the red side, as after a TIP, including two balls close to an A-frame base and one by
+     * the red wall (reached by the front-intake touch pose). Source DEMO only.
      */
-    public static String DEMO_BALLS = "112,62;116,80;108,40;100,110;80,72";
+    public static String DEMO_BALLS = "112,62;116,80;102,72;100,110;139,30";
 }

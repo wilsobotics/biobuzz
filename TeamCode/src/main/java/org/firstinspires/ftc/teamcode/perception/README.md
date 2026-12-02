@@ -88,13 +88,18 @@ frame; default = the start of the red auto path) before init. Watch FTC Dashboar
 Frames: the team's `FieldMap` (mm, field centre, +X red wall, +Y audience) and the Pedro frame are
 `PEDRO_ROTATION_DEG` 180 apart from our manual frame; with 180, Pedro = FieldMap / 25.4 + 72.
 
-Obstacles: the HIVE is two A-frame bases (`FieldGeometry.hiveBases()`, `Collect.HIVE_BASE_WIDTH_IN`
-wide, at the pivot ends of the 49.46 × 38.95 in footprint); the floor between them is open, so balls
-a TIP spills under the HIVE are targets. Flowers are circles on the walls. Both are Weaver obstacles,
-are used for look poses, and are drawn grey on Dashboard. Known limit: Weaver drives the robot centre
-over a target and keeps it 11 in (half-width + clearance) off obstacles, so a ball closer than about
-11 in to a base or flower is held and retried rather than planned. Other robots are not obstacles
-yet: nothing feeds `ObstacleProvider`.
+Obstacles: the four perimeter walls, the HIVE as two A-frame bases (`FieldGeometry.hiveBases()`,
+`Collect.HIVE_BASE_WIDTH_IN` wide, at the pivot ends of the 49.46 × 38.95 in footprint) and the
+flowers (circles on the walls). The floor between the bases is open, so balls a TIP spills under the
+HIVE are targets. All are Weaver obstacles, are used for look poses, and are drawn grey on Dashboard.
+
+Balls near an obstacle: Weaver drives the robot centre over a target and keeps the robot `CLEARANCE_IN`
+off obstacles, which alone leaves no room for a ball within about 11 in of a wall, base or flower. So a
+ball closer than `Collect.TOUCH_TRIGGER_IN` to an obstacle is aimed at a front-intake "touch pose"
+instead: robot centre `INTAKE_REACH_IN − TOUCH_PUSH_IN` back from the ball along the obstacle normal,
+heading locked to face it (`CollectPlanner.touchPoint`). This is only where the robot drives; the intake
+itself is run by its owner. A ball wedged between two obstacles may still be unreachable; it is held
+and retried. Other robots are not obstacles yet: nothing feeds `ObstacleProvider`.
 
 ## Integration points owned by others
 

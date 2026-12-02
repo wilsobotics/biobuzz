@@ -196,4 +196,36 @@ public class CollectPlannerTest {
         }
         assertTrue("max heading step " + maxStep, maxStep < 0.5); // no last-moment hook swing
     }
+
+    @Test
+    public void plansTheRedTipSpillFromTheAutoStartInThePedroVisualizerFrame() {
+        // .pp frame: red wall at x = 144 (PEDRO_ROTATION_DEG 180). Spill on the red side of the HIVE,
+        // at least a robot half-width + clearance from FieldGeometry.HIVE (x 47-97, y 52.5-91.5 here).
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        CollectRequest req = CollectRequest.builder(Alliance.RED, true).classes(BallClass.POLLEN).build();
+        AllowedArea area = new AllowedArea(req, pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 112.0, 62.0, BallClass.POLLEN, 116.0, 80.0,
+                BallClass.POLLEN, 108.0, 40.0, BallClass.POLLEN, 100.0, 110.0, BallClass.POLLEN, 30.0, 70.0);
+        Pose start = new Pose(83.4, 132.9, Math.PI / 2);
+        List<MapBall> chosen = p.chooseTargets(start, map.all(), req, area, 4, none);
+        assertEquals(4, chosen.size());
+        for (MapBall b : chosen) {
+            assertTrue("blue-side ball chosen in AUTO: " + b.x(), b.x() > 72);
+        }
+        CollectPlanner.Plan plan = p.plan(start, chosen, p.obstacles(start, area,
+                Collections.<ObstacleProvider>emptyList()));
+        assertNotNull(p.lastError(), plan);
+        assertEquals(4, plan.targets.size());
+    }
+
+    @Test
+    public void ballsHuggingTheHiveAreUnreachable() {
+        // Known limit (2 Dec 2026): FieldGeometry.HIVE is a solid block, so a ball closer to it than
+        // the robot half-width + clearance cannot be planned. Matters for balls spilled by a TIP.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 102.0, 62.0);
+        assertEquals(null, p.plan(new Pose(120, 60, 0), map.all(), FieldGeometry.staticObstacles(pp)));
+    }
 }

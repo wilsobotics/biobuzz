@@ -71,6 +71,27 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 
 `./gradlew :TeamCode:testDebugUnitTest` (needs `local.properties` with `sdk.dir`).
 
+## Robot test OpModes (no follower needed)
+
+Both take the pose from the team's Pinpoint (`opmodes/PinpointPoseFeed` → `Localization`, converted by
+`collect/TeamFieldFrame`), so you push the robot by hand. Put it at `PerceptionTests.START_*` (Pedro
+frame; default = the start of the red auto path) before init. Watch FTC Dashboard.
+
+- **Ball Tracking Test**: camera → ball map, drawn live with every ball's class, position, sigma and
+  sight count. Checks the model, the camera mount numbers and the projection. The turret is not
+  powered: hold it at `TURRET_BALL_YAW_DEG`. Y clears the map.
+- **Weaver Plan Test**: A plans a pollen-only AUTO collect from where the robot is and draws the route
+  with the visiting order. Init: D-pad up = alliance, D-pad right = ball source (DEMO from
+  `PerceptionTests.DEMO_BALLS`, or LIVE from the camera). `USE_PINPOINT` off = plan from the start pose.
+- **Collect Test** drives the plan; it needs the follower (`RobotHooks`).
+
+Frames: the team's `FieldMap` (mm, field centre, +X red wall, +Y audience) and the Pedro frame are
+`PEDRO_ROTATION_DEG` 180 apart from our manual frame; with 180, Pedro = FieldMap / 25.4 + 72.
+
+Known limit: `FieldGeometry.HIVE` is a solid block (the frame footprint), so Weaver cannot reach a
+ball within about 15 in of it, and the open-play gate drops balls inside it. Balls spilled by a TIP
+near or under the HIVE need the real floor-level footprint (the frame rails) instead.
+
 ## Integration points owned by others
 
 - `opmodes/RobotHooks.createFollower` — drivetrain team's Pedro 3 Follower.

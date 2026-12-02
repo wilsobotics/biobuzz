@@ -40,22 +40,38 @@ public final class FieldDrawer {
             }
         }
         c.setAlpha(1.0);
-        if (brain != null && brain.preview().size() > 1) {
-            List<Point> pts = brain.preview();
-            double[] xs = new double[pts.size()];
-            double[] ys = new double[pts.size()];
-            for (int i = 0; i < pts.size(); i++) {
-                double[] p = dash(new double[]{pts.get(i).getX(), pts.get(i).getY()});
-                xs[i] = p[0];
-                ys[i] = p[1];
-            }
-            c.setStroke("#9C27B0").setStrokeWidth(1).strokePolyline(xs, ys);
+        if (brain != null) {
+            drawPreview(c, brain.preview());
         }
         if (robot != null) {
             double[] p = dash(new double[]{robot.x(), robot.y()});
             double h = robot.heading() + Math.toRadians(CollectConfig.DASH_ROTATION_DEG);
             c.setStroke("#212121").setStrokeWidth(2).strokeCircle(p[0], p[1], 9)
                     .strokeLine(p[0], p[1], p[0] + 9 * Math.cos(h), p[1] + 9 * Math.sin(h));
+        }
+    }
+
+    /** A planned route (Pedro points) as a purple polyline. */
+    public static void drawPreview(Canvas c, List<Point> pts) {
+        if (pts == null || pts.size() < 2) {
+            return;
+        }
+        double[] xs = new double[pts.size()];
+        double[] ys = new double[pts.size()];
+        for (int i = 0; i < pts.size(); i++) {
+            double[] p = dash(new double[]{pts.get(i).getX(), pts.get(i).getY()});
+            xs[i] = p[0];
+            ys[i] = p[1];
+        }
+        c.setStroke("#9C27B0").setStrokeWidth(1).strokePolyline(xs, ys);
+    }
+
+    /** Numbers the targets in visiting order (1 = first). */
+    public static void drawOrder(Canvas c, List<MapBall> targets) {
+        c.setFill("#212121");
+        for (int i = 0; i < targets.size(); i++) {
+            double[] p = dash(new double[]{targets.get(i).x(), targets.get(i).y()});
+            c.fillText(String.valueOf(i + 1), p[0] + 3, p[1] + 3, "8px Arial", 0);
         }
     }
 

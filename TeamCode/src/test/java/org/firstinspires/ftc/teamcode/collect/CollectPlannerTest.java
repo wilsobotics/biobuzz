@@ -162,10 +162,10 @@ public class CollectPlannerTest {
         AllowedArea area = new AllowedArea(req, frame);
         List<ObstacleProvider> none = Collections.<ObstacleProvider>emptyList();
         List<Zone> inside = planner.obstacles(robot, area, none);
-        assertEquals(6, inside.size());                      // 5 static + the opponent-half barrier
+        assertEquals(7, inside.size());                      // 6 static + the opponent-half barrier
         assertTrue(anyContains(inside, 100, 20));
         List<Zone> across = planner.obstacles(new Pose(100, 20, 0), area, none);
-        assertEquals(5, across.size());                      // no barrier: it must be able to drive home
+        assertEquals(6, across.size());                      // no barrier: it must be able to drive home
         assertFalse(anyContains(across, 100, 20));
     }
 
@@ -199,8 +199,7 @@ public class CollectPlannerTest {
 
     @Test
     public void plansTheRedTipSpillFromTheAutoStartInThePedroVisualizerFrame() {
-        // .pp frame: red wall at x = 144 (PEDRO_ROTATION_DEG 180). Spill on the red side of the HIVE,
-        // at least a robot half-width + clearance from FieldGeometry.HIVE (x 47-97, y 52.5-91.5 here).
+        // .pp frame: red wall at x = 144 (PEDRO_ROTATION_DEG 180). Spill on the red side of the HIVE.
         FieldFrame pp = new FieldFrame(180);
         CollectPlanner p = new CollectPlanner(pp);
         CollectRequest req = CollectRequest.builder(Alliance.RED, true).classes(BallClass.POLLEN).build();
@@ -220,12 +219,46 @@ public class CollectPlannerTest {
     }
 
     @Test
-    public void ballsHuggingTheHiveAreUnreachable() {
-        // Known limit (2 Dec 2026): FieldGeometry.HIVE is a solid block, so a ball closer to it than
-        // the robot half-width + clearance cannot be planned. Matters for balls spilled by a TIP.
+    public void tipSpillBesideAndUnderTheHiveIsReachable() {
+        // The HIVE is two A-frame bases (Pedro x 47-50 and 94-97 here), open between them.
         FieldFrame pp = new FieldFrame(180);
         CollectPlanner p = new CollectPlanner(pp);
-        MapSeeds.confirmed(map, BallClass.POLLEN, 102.0, 62.0);
-        assertEquals(null, p.plan(new Pose(120, 60, 0), map.all(), FieldGeometry.staticObstacles(pp)));
+        List<Zone> obstacles = FieldGeometry.staticObstacles(pp);
+        Pose from = new Pose(130, 72, Math.PI);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 109.0, 72.0);   // 12 in outside a base
+        CollectPlanner.Plan beside = p.plan(from, map.all(), obstacles);
+        assertNotNull(p.lastError(), beside);
+        map = new BallMap();
+        MapSeeds.confirmed(map, BallClass.POLLEN, 72.0, 72.0);    // under the hive, between the bases
+        CollectPlanner.Plan under = p.plan(from, map.all(), obstacles);
+        assertNotNull(p.lastError(), under);
+    }
+
+    @Test
+    public void ballsHardAgainstABaseAreSkipped() {
+        // Known limit: Weaver drives the robot CENTRE over a target and keeps it half-width + clearance
+        // (9 + 2 = 11 in) off every obstacle, so a ball closer than ~11 in to a base or flower cannot be
+        // planned (the brain holds it and retries). Fix idea: offset the target to an intake-touch pose.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 104.0, 72.0);   // 7 in outside a base
+        assertEquals(null, p.plan(new Pose(130, 72, Math.PI), map.all(), FieldGeometry.staticObstacles(pp)));
+    }
+
+    @Test
+    public void routeNeverCrossesAHiveBase() {
+        // From the right of the right-hand base to a ball left of it: the route goes round the base.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 80.0, 72.0);
+        CollectPlanner.Plan plan = p.plan(new Pose(115, 72, Math.PI), map.all(), FieldGeometry.staticObstacles(pp));
+        assertNotNull(p.lastError(), plan);
+        for (FieldRect r : FieldGeometry.hiveBases()) {
+            Zone base = FieldGeometry.rectZone(r, pp);
+            for (Point pt : plan.preview) {
+                assertTrue("route point " + pt.getX() + "," + pt.getY() + " inside a base",
+                        base.distanceTo(pt) > 0);
+            }
+        }
     }
 }

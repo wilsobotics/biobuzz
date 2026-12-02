@@ -48,7 +48,7 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 
 ## Behaviour notes
 
-- Only balls in open play are chased. A detection whose box (from `ta`, smaller side, so merged pairs still pass) is more than `MAX_SIZE_RATIO` times the size a floor ball would have at its projected range is off the floor (held in a robot, sitting on a structure) and is dropped before it reaches the map. It catches balls lifted about 4 in or more; a ball in another robot's intake at floor level still passes. Balls within `STRUCTURE_MARGIN_IN` of the hive base or a flower are never targets or hints.
+- Only balls in open play are chased. A detection whose box (from `ta`, smaller side, so merged pairs still pass) is more than `MAX_SIZE_RATIO` times the size a floor ball would have at its projected range is off the floor (held in a robot, sitting on a structure) and is dropped before it reaches the map. It catches balls lifted about 4 in or more; a ball in another robot's intake at floor level still passes. Balls within `STRUCTURE_MARGIN_IN` of a hive A-frame base or a flower are never targets or hints; balls on the open floor under the hive are.
 - The map uses the tight gate when either the sighting or the ball is precise, so far, blurry sightings can't absorb a nearby ball.
 - "In view but unseen" misses must be consecutive; one dropped detector frame never removes a ball.
 - A ball hidden behind a nearer ball (within atan2(diameter, range to the nearer ball) of its bearing) neither counts a miss nor resets it, so two balls in line are never deleted for being merged into one detection. The occluder can be a sighting in this frame or a confirmed map ball of any class seen within `OCCLUDER_RECENT_MS` (colour pipelines can't see other colours).
@@ -88,9 +88,13 @@ frame; default = the start of the red auto path) before init. Watch FTC Dashboar
 Frames: the team's `FieldMap` (mm, field centre, +X red wall, +Y audience) and the Pedro frame are
 `PEDRO_ROTATION_DEG` 180 apart from our manual frame; with 180, Pedro = FieldMap / 25.4 + 72.
 
-Known limit: `FieldGeometry.HIVE` is a solid block (the frame footprint), so Weaver cannot reach a
-ball within about 15 in of it, and the open-play gate drops balls inside it. Balls spilled by a TIP
-near or under the HIVE need the real floor-level footprint (the frame rails) instead.
+Obstacles: the HIVE is two A-frame bases (`FieldGeometry.hiveBases()`, `Collect.HIVE_BASE_WIDTH_IN`
+wide, at the pivot ends of the 49.46 × 38.95 in footprint); the floor between them is open, so balls
+a TIP spills under the HIVE are targets. Flowers are circles on the walls. Both are Weaver obstacles,
+are used for look poses, and are drawn grey on Dashboard. Known limit: Weaver drives the robot centre
+over a target and keeps it 11 in (half-width + clearance) off obstacles, so a ball closer than about
+11 in to a base or flower is held and retried rather than planned. Other robots are not obstacles
+yet: nothing feeds `ObstacleProvider`.
 
 ## Integration points owned by others
 

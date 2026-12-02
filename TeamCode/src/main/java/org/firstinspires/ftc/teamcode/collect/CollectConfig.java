@@ -24,6 +24,10 @@ public final class CollectConfig {
     public static double CLEARANCE_IN = 2.0;
     public static int MAX_WEAVER_TARGETS = 7;      // Weaver's exact-ordering cap
 
+    // field
+    /** Width of each HIVE A-frame base on the floor (Pedro Visualizer: 2.6 in). Measure at the field. */
+    public static double HIVE_BASE_WIDTH_IN = 3.0;
+
     // zones
     public static double MIDLINE_MARGIN_IN = 4.0;
     /** Balls this close to the hive base or a flower are not in open play (never targets or hints). */

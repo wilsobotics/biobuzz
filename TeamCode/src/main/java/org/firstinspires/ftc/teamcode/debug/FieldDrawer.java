@@ -7,6 +7,7 @@ import com.skeletonarmy.marrow.zones.Point;
 import org.firstinspires.ftc.teamcode.collect.CollectBrain;
 import org.firstinspires.ftc.teamcode.collect.CollectConfig;
 import org.firstinspires.ftc.teamcode.collect.FieldFrame;
+import org.firstinspires.ftc.teamcode.collect.FieldGeometry;
 import org.firstinspires.ftc.teamcode.collect.FieldRect;
 import org.firstinspires.ftc.teamcode.perception.BallClass;
 import org.firstinspires.ftc.teamcode.perception.BallMap;
@@ -20,6 +21,18 @@ public final class FieldDrawer {
     }
 
     public static void draw(Canvas c, Pose robot, BallMap map, CollectBrain brain, FieldFrame frame) {
+        c.setStroke("#757575").setStrokeWidth(1);
+        for (FieldRect r : FieldGeometry.hiveBases()) {
+            double[] a = dash(frame.toPedro(r.minX, r.minY));
+            double[] b = dash(frame.toPedro(r.maxX, r.minY));
+            double[] d = dash(frame.toPedro(r.maxX, r.maxY));
+            double[] e = dash(frame.toPedro(r.minX, r.maxY));
+            c.strokePolygon(new double[]{a[0], b[0], d[0], e[0]}, new double[]{a[1], b[1], d[1], e[1]});
+        }
+        for (double[] f : FieldGeometry.FLOWERS) {
+            double[] p = dash(frame.toPedro(f[0], f[1]));
+            c.strokeCircle(p[0], p[1], FieldGeometry.FLOWER_RADIUS_IN);
+        }
         if (brain != null && brain.area().rect() != null) {
             FieldRect r = brain.area().rect();
             double[] a = dash(frame.toPedro(r.minX, r.minY));

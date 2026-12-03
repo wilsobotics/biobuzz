@@ -23,6 +23,8 @@ public final class PerceptionConfig {
     public static long MODE_SETTLE_MS = 350;             // servo move + pipeline switch
     public static long PIPELINE_SETTLE_MS = 320;         // pipeline switch only (colour cycling)
     public static long MAX_STALENESS_MS = 150;
+    /** Re-send the pipeline switch this often while results still come from the wrong pipeline. */
+    public static long PIPELINE_RETRY_MS = 1000;
     public static long POSE_HISTORY_MS = 500;
     /** Max wait for a pose newer than a frame's capture time before using the newest pose anyway. */
     public static long POSE_WAIT_MAX_MS = 100;

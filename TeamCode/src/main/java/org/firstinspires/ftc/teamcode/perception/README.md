@@ -8,7 +8,8 @@ Design: `docs/superpowers/specs/2026-11-09-perception-collect-design.md`.
 ```java
 CameraSubsystem camera = new CameraSubsystem();
 BallTrackingSubsystem tracking = new BallTrackingSubsystem(camera);
-addComponents(new SubsystemComponent(camera, tracking));          // constructor
+// constructor. CommandManager.INSTANCE is what runs scheduled commands: without it schedule() only queues.
+addComponents(new SubsystemComponent(camera, tracking), CommandManager.INSTANCE);
 // every loop, init and run (onWaitForStart + onUpdate): update the follower, then stamp the pose
 follower.update();
 camera.recordPose(System.currentTimeMillis(), follower.pose());

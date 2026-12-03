@@ -66,6 +66,10 @@ public class TeleOpController extends LinearOpMode {
     private boolean lastY = false;
     private boolean lastL1 = false;
     private boolean lastRightBumper = false;
+    private boolean lastDpadUp = false;
+    private boolean lastDpadDown = false;
+    /** The driver's hood angle: D-pad up/down steps it, and every shot uses it. */
+    private double hoodDeg = ShooterConfig.flowerHoodAngle;
     private boolean intakeOn = false;
 
     private boolean shooting = false;
@@ -136,8 +140,8 @@ public class TeleOpController extends LinearOpMode {
                 : "UNAVAILABLE - " + shooter.getFault()));
         telemetry.addLine("Camera: " + (camera == null ? "not found" : "ready"));
         telemetry.addLine("");
-        telemetry.addLine("R2 hold = aim at the up CELL and shoot (feeds when the wheel is ready)");
-        telemetry.addLine("D-pad down hold = FLOWER preset, D-pad up hold = FAILSAFE preset");
+        telemetry.addLine("R2 hold = flywheel on; the door opens and the intake feeds once it is up to speed");
+        telemetry.addLine("D-pad up = hood up, D-pad down = hood down");
         telemetry.addLine("R1 = intake,  L1 = hold brake,  Y = zero heading");
         telemetry.update();
     }
@@ -206,29 +210,34 @@ public class TeleOpController extends LinearOpMode {
     }
 
     private void updateShooter(Pose robot, double heading) {
+        // D-pad steps the hood, one step per press, whether or not the flywheel is running.
+        boolean dpadUp = gamepad1.dpad_up;
+        boolean dpadDown = gamepad1.dpad_down;
+        if (dpadUp && !lastDpadUp) {
+            hoodDeg += ShooterConfig.teleopHoodStepDeg;
+        }
+        if (dpadDown && !lastDpadDown) {
+            hoodDeg -= ShooterConfig.teleopHoodStepDeg;
+        }
+        lastDpadUp = dpadUp;
+        lastDpadDown = dpadDown;
+        double lo = Math.min(ShooterConfig.hoodLowerAngle, ShooterConfig.hoodUpperAngle);
+        double hi = Math.max(ShooterConfig.hoodLowerAngle, ShooterConfig.hoodUpperAngle);
+        hoodDeg = Math.max(lo, Math.min(hi, hoodDeg));
+
         if (gamepad1.right_trigger > TRIGGER_THRESHOLD) {
+            // R2: flywheel on. Speed comes from the shot table by distance to our up CELL; the hood
+            // is the driver's. Feeding (door open + rollers) waits for the wheel: see updateIntake.
             ShotSolver.Shot shot = ShotSolver.solve(robot, goal);
             shotDistance = shot.distanceIn;
             shotFieldYaw = Angles.wrap(heading + shot.turretYawRad);
-            shooter.aimFieldYaw(shotFieldYaw, shot.flywheelTicksPerSec, shot.hoodDeg);
+            shooter.aimFieldYaw(shotFieldYaw, shot.flywheelTicksPerSec, hoodDeg);
             shooting = true;
-        } else if (gamepad1.dpad_down) {
-            // The straight-ahead preset: no aiming, fixed speed and hood. This is the fallback when
-            // the turret is missing or uncalibrated, and it is why FLOWER has to stay reachable.
-            shooter.useFlower();
-            shooting = true;
-            shotFieldYaw = heading;
-            shotDistance = Double.NaN;
-        } else if (gamepad1.dpad_up) {
-            // Second fallback: fixed speed and hood, aimed where the turret last pointed.
-            shooter.useFailsafe();
-            shooting = true;
-            shotFieldYaw = heading;
-            shotDistance = Double.NaN;
         } else {
             shooter.setState(Shooter.State.OFF);
             shooting = false;
         }
+        shooter.setHoodAngle(hoodDeg);
         shooter.loopShooter(heading);
     }
 
@@ -262,7 +271,7 @@ public class TeleOpController extends LinearOpMode {
             turret = shooter.hasTurret() && !shooter.isTurretCalibrated()
                     ? "turret parked (uncalibrated)" : turret;
             telemetry.addData("Shooter", shooter.getState()
-                    + String.format("  wheel %.0f", shooter.getFlywheelVelocity())
+                    + String.format("  wheel %.0f  hood %.0f deg", shooter.getFlywheelVelocity(), hoodDeg)
                     + (turret.isEmpty()
                             ? String.format("  turret %.0f", shooter.getTurretPositionTicks())
                             : "  " + turret));
@@ -324,8 +333,9 @@ public class TeleOpController extends LinearOpMode {
  * Controls:
  * Y button - zero Field-centric drive heading (position is kept)
  * L2 Held more than half-way - removes the 0.75 "precision" speed cap and allows full speed
- * R2 Held - aim at the up CELL and shoot; the intake feeds once the flywheel is up to speed
- * D-pad down Held - straight-ahead preset shot (fixed speed and hood, no turret aiming)
+ * R2 Held - flywheel on (speed from the shot table by distance); once it is up to speed the door
+ *           opens and the intake feeds the balls in. Release to stop.
+ * D-pad up - hood up one step (ShooterConfig.teleopHoodStepDeg); D-pad down - hood down one step
  * R1 - Toggle the intake on and off
  * Left Joystick Y - Forwards and backwards movement
  * Left Joystick X - Left and Right Strafing

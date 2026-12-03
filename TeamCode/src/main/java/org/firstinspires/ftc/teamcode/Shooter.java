@@ -101,7 +101,6 @@ public class Shooter {
                     hoodAngle = sotm.hood_angle();
                     break;
             }
-            flywheelPIDf.setConstants();
             hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
             setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity));
             setTurretPower(turretPIDf.output(globalTurretPos, targetTurretPos));

@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import org.firstinspires.ftc.teamcode.Intake;
-import org.firstinspires.ftc.teamcode.IntakeConfig;
-
 /** The auto's view of the intake team's {@link Intake}. The OpMode still calls intake.periodic(). */
 public final class RobotIntake implements AutoParts.Intake {
     private final Intake in;

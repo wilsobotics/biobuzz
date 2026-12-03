@@ -56,6 +56,7 @@ public class Localization {
     private final Context appContext;
 
     private GoBildaPinpointDriver odo;
+    private boolean configLoadedFromStore = false;
 
     public Localization(HardwareMap hardwareMap, Telemetry telemetry) {
         this(hardwareMap, telemetry, new Config());
@@ -66,10 +67,8 @@ public class Localization {
         this.telemetry = telemetry;
         this.config = config;
         this.appContext = hardwareMap.appContext;
-        // Pod directions are a tuning result and live in DriveConfig with every other learned
-        // drive value; offsets are measured hardware and stay here.
-        this.config.xPodForward = DriveConfig.xPodForward;
-        this.config.yPodForward = DriveConfig.yPodForward;
+        // Pod directions are a tuning result; offsets are not.
+        this.configLoadedFromStore = TuneStore.loadLocalization(appContext, config);
     }
 
     /**
@@ -95,7 +94,8 @@ public class Localization {
             telemetry.addData("Device Scalar", odo.getYawScalar());
             telemetry.addData("Odo Status: ", odo.getDeviceStatus());
             telemetry.addData("Pods", (config.xPodForward ? "X FWD" : "X REV")
-                    + ", " + (config.yPodForward ? "Y FWD" : "Y REV"));
+                    + ", " + (config.yPodForward ? "Y FWD" : "Y REV")
+                    + (configLoadedFromStore ? " (stored)" : ""));
             telemetry.update();
         }
     }
@@ -182,6 +182,16 @@ public class Localization {
 
     public Config getConfig() {
         return config;
+    }
+
+    /** Persists the learned pod directions so the next run starts with them. */
+    public boolean saveConfig() {
+        return TuneStore.saveLocalization(appContext, config);
+    }
+
+    /** True if the pod directions came from the Control Hub rather than the compiled defaults. */
+    public boolean isConfigLoadedFromStore() {
+        return configLoadedFromStore;
     }
 
     private void applyPodDirections() {

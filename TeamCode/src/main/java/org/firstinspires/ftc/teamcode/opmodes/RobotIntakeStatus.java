@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
-import org.firstinspires.ftc.teamcode.Intake;
-import org.firstinspires.ftc.teamcode.IntakeConfig;
 import org.firstinspires.ftc.teamcode.collect.IntakeStatus;
 
 import java.util.function.IntSupplier;

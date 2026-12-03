@@ -6,7 +6,6 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.Intake;
 import org.firstinspires.ftc.teamcode.collect.Alliance;
 import org.firstinspires.ftc.teamcode.collect.CollectCommand;
 import org.firstinspires.ftc.teamcode.collect.CollectConfig;

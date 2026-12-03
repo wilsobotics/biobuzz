@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.auto;
 
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.teamcode.FieldMap;
 import org.firstinspires.ftc.teamcode.collect.Alliance;
 import org.firstinspires.ftc.teamcode.collect.TeamFieldFrame;
 import org.firstinspires.ftc.teamcode.perception.Angles;

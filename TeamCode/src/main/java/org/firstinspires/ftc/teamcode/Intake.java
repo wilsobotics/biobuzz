@@ -72,7 +72,7 @@ public class Intake {
     private final Servo door;
 
     // ---- state ----
-    private IntakeState state = IntakeState.OFF;
+    public IntakeState state = IntakeState.OFF;
     private int ballCount = 0;
     private boolean ballWasInBeam = false;
     private final ElapsedTime countTimer = new ElapsedTime();

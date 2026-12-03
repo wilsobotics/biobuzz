@@ -10,7 +10,8 @@ public class Shooter {
     public enum State {
         DEFAULT,
         FLOWER,
-        FAILSAFE
+        FAILSAFE,
+        OFF,
     }
     State state = State.DEFAULT;
     public DcMotorEx flywheelMotor, flywheelMotor2;
@@ -28,9 +29,9 @@ public class Shooter {
     public static final double FLOWER_HOOD_ANGLE = 20;
 
 
-    public static final double FAILSAFE_TURRET_POS = 0.0;
-    public static final double FAILSAFE_FLYWHEEL_VELOCITY = 1000;
-    public static final double FAILSAFE_HOOD_ANGLE = 20;
+    public double FAILSAFE_TURRET_POS = 0.0;
+    public double FAILSAFE_FLYWHEEL_VELOCITY = 1000;
+    public double FAILSAFE_HOOD_ANGLE = 20;
 
     double UPPER_ANGLE = 25;
     double UPPER_POS = 1.0;
@@ -69,36 +70,45 @@ public class Shooter {
         flywheelMotor2.setDirection(DcMotorEx.Direction.REVERSE);
     }
 
-    public void initLoopShooter() {
-        turretPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, false, 0.0, 0.0);
-        flywheelPIDf = new PIDf(0.0, 0.0, 0.0, 0.0, 0.0, true, 0.0, 0.0);
+    public void initPeriodic() {
+        turretPIDf = new PIDf();
+        turretPIDf.reset();
+        flywheelPIDf = new PIDf();
+        flywheelPIDf.reset();
+        state = State.DEFAULT;
     }
 
-    public void loopShooter(Follower follower) {
+    public void periodic(Follower follower) {
         double globalTurretPos = turretEncoder.getCurrentPosition() + follower.pose().heading() * TURRET_RADIANS_TO_TICKS;
         double targetTurretPos;
         double targetFlywheelVelocity;
         double hoodAngle;
-        switch (state) {
-            case FLOWER:
-                targetTurretPos = FLOWER_TURRET_POS;
-                targetFlywheelVelocity = FLOWER_FLYWHEEL_VELOCITY;
-                hoodAngle = FLOWER_HOOD_ANGLE;
-                break;
-            case FAILSAFE:
-                targetTurretPos =   FAILSAFE_TURRET_POS;
-                targetFlywheelVelocity = FAILSAFE_FLYWHEEL_VELOCITY;
-                hoodAngle = FAILSAFE_HOOD_ANGLE;
-                break;
-            default:
-                targetTurretPos = Math.min(Math.max(sotm.yaw() * TURRET_RADIANS_TO_TICKS, -TURRET_WRAPAROUND), TURRET_WRAPAROUND);
-                targetFlywheelVelocity = sotm.velocity();
-                hoodAngle = sotm.hood_angle();
-                break;
+        if (state != State.OFF) {
+            switch (state) {
+                case FLOWER:
+                    targetTurretPos = FLOWER_TURRET_POS;
+                    targetFlywheelVelocity = FLOWER_FLYWHEEL_VELOCITY;
+                    hoodAngle = FLOWER_HOOD_ANGLE;
+                    break;
+                case FAILSAFE:
+                    targetTurretPos = FAILSAFE_TURRET_POS;
+                    targetFlywheelVelocity = FAILSAFE_FLYWHEEL_VELOCITY;
+                    hoodAngle = FAILSAFE_HOOD_ANGLE;
+                    break;
+                default:
+                    targetTurretPos = Math.min(Math.max(sotm.yaw() * TURRET_RADIANS_TO_TICKS, -TURRET_WRAPAROUND), TURRET_WRAPAROUND);
+                    targetFlywheelVelocity = sotm.velocity();
+                    hoodAngle = sotm.hood_angle();
+                    break;
+            }
+            flywheelPIDf.setConstants();
+            hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
+            setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity));
+            setTurretPower(turretPIDf.output(globalTurretPos, targetTurretPos));
+        } else {
+            setFlywheelPower(0.0);
+            setTurretPower(0.0);
         }
-        hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
-        setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity));
-        setTurretPower(turretPIDf.output(globalTurretPos, targetTurretPos));
     }
 
 }

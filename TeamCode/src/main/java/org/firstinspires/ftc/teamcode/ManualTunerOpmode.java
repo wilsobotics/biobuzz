@@ -13,8 +13,8 @@ public class ManualTunerOpmode extends LinearOpMode {
     public void runOpMode() {
         waitForStart();
         while (opModeIsActive()) {
-            drive.drive(0.75);
-            tuner.periodic(gamepad1.touchpadWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadUpWasPressed(), gamepad1.dpadDownWasPressed());
+            drive.drive(1.0);
+            tuner.periodic(gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadUpWasPressed(), gamepad1.dpadDownWasPressed(), gamepad1.aWasPressed());
             telemetry.update();
         }
     }

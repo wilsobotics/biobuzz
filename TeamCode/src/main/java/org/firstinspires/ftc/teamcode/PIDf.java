@@ -6,11 +6,11 @@ public class PIDf {
     ElapsedTime time = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
     public double previous_error, i, max_i, previous_output;
     double current_error = 0;
-    double kP, kI, kD, kS, kV, kG, kS_deadband;
+    double kP, kI, kD, kS, kV, kS_deadband;
     double loopTime, previous_time;
     boolean velocityController;
 
-    public PIDf(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband) {
+    public void setConstants(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband) {
         kP = P;
         kI = I;
         kD = D;

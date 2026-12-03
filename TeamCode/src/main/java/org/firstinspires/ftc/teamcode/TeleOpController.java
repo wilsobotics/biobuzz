@@ -140,7 +140,8 @@ public class TeleOpController extends LinearOpMode {
                 : "UNAVAILABLE - " + shooter.getFault()));
         telemetry.addLine("Camera: " + (camera == null ? "not found" : "ready"));
         telemetry.addLine("");
-        telemetry.addLine("R2 hold = flywheel on; the door opens and the intake feeds once it is up to speed");
+        telemetry.addLine("R2 hold = flywheel,  A hold = feed (door open),  B hold = spit out");
+        telemetry.addLine("D-pad up/down = hood,  D-pad left/right hold = turret");
         telemetry.addLine("D-pad up = hood up, D-pad down = hood down");
         telemetry.addLine("R1 = intake,  L1 = hold brake,  Y = zero heading");
         telemetry.update();
@@ -227,7 +228,7 @@ public class TeleOpController extends LinearOpMode {
 
         if (gamepad1.right_trigger > TRIGGER_THRESHOLD) {
             // R2: flywheel on. Speed comes from the shot table by distance to our up CELL; the hood
-            // is the driver's. Feeding (door open + rollers) waits for the wheel: see updateIntake.
+            // is the driver's. Feeding is on A (see updateIntake).
             ShotSolver.Shot shot = ShotSolver.solve(robot, goal);
             shotDistance = shot.distanceIn;
             shotFieldYaw = Angles.wrap(heading + shot.turretYawRad);
@@ -238,21 +239,27 @@ public class TeleOpController extends LinearOpMode {
             shooting = false;
         }
         shooter.setHoodAngle(hoodDeg);
+        // D-pad left/right turn the turret by hand while held; released, the automatic park/aim resumes.
+        double turret = 0;
+        if (gamepad1.dpad_right && !gamepad1.dpad_left) {
+            turret = ShooterConfig.teleopTurretPower;
+        } else if (gamepad1.dpad_left && !gamepad1.dpad_right) {
+            turret = -ShooterConfig.teleopTurretPower;
+        }
+        shooter.setManualTurretPower(turret);
         shooter.loopShooter(heading);
     }
 
     private void updateIntake() {
-        // Feed only when the flywheel can actually take the ball: feeding a cold wheel just dribbles
-        // balls onto the floor. A missing shooter keeps the old "R2 feeds" behaviour.
-        // A dead flywheel must not be fed: it just dumps the hopper on the floor. When the shooter
-        // is unavailable R2 therefore does nothing and the intake stays under R1's control.
-        boolean canFeed = shooter.isAvailable() && shooter.ready();
-        if (shooting) {
-            if (canFeed) {
-                intaker.shoot();
-            } else {
-                intaker.stop();
-            }
+        // The two rollers and the door are one mechanism with three modes. If more than one button is
+        // held the order is A (feed) > B (spit out) > R1 (intake toggle), so it is never ambiguous.
+        //   A held  - feed: door open, both rollers push the balls into the flywheel. No speed check.
+        //   B held  - spit out: door shut, both rollers backwards.
+        //   R1      - intake on/off (stays on until pressed again; A/B override it while held).
+        if (gamepad1.a) {
+            intaker.shoot();
+        } else if (gamepad1.b) {
+            intaker.reverse();
         } else if (intakeOn) {
             intaker.intake();
         } else {
@@ -333,8 +340,12 @@ public class TeleOpController extends LinearOpMode {
  * Controls:
  * Y button - zero Field-centric drive heading (position is kept)
  * L2 Held more than half-way - removes the 0.75 "precision" speed cap and allows full speed
- * R2 Held - flywheel on (speed from the shot table by distance); once it is up to speed the door
- *           opens and the intake feeds the balls in. Release to stop.
+ * R2 Held - flywheel on (speed from the shot table by distance). Release to stop.
+ * A Held - feed: door open and both intake rollers push the balls into the flywheel. No speed check:
+ *          the driver decides when. Release closes the door.
+ * B Held - spit out: both intake rollers backwards, door shut.
+ * D-pad left / right Held - turn the turret by hand (ShooterConfig.teleopTurretPower)
+ * Rollers: if several are held, A beats B beats R1.
  * D-pad up - hood up one step (ShooterConfig.teleopHoodStepDeg); D-pad down - hood down one step
  * R1 - Toggle the intake on and off
  * Left Joystick Y - Forwards and backwards movement

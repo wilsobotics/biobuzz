@@ -88,6 +88,7 @@ public class Shooter {
     private double testFlywheelVelocity;
 
     private double lastHoodAngle = Double.NaN;
+    private double manualTurretPower = 0;
     /** Turret target in encoder terms, updated every loop. Used by ready(). */
     private double lastEncoderTarget = Double.NaN;
 
@@ -223,6 +224,14 @@ public class Shooter {
         applyHood(ShooterConfig.failsafeHoodAngle);
     }
 
+    /**
+     * Turret power from the driver, -1..1 (+ = the turret's positive direction). Non-zero overrides
+     * the automatic aim/park every loop until it is set back to 0.
+     */
+    public void setManualTurretPower(double power) {
+        manualTurretPower = power;
+    }
+
     /** Moves the hood to this angle, clamped to the calibrated travel. Works in every state. */
     public void setHoodAngle(double hoodDeg) {
         double lo = Math.min(ShooterConfig.hoodLowerAngle, ShooterConfig.hoodUpperAngle);
@@ -294,7 +303,10 @@ public class Shooter {
                 break;
         }
 
-        if (turretAiming()) {
+        if (manualTurretPower != 0) {
+            // The driver is turning the turret by hand (TeleOp D-pad left/right): that wins.
+            setTurretPower(clampUnit(manualTurretPower));
+        } else if (turretAiming()) {
             lastEncoderTarget = clampTicks(targetFieldYaw * ShooterConfig.turretRadiansToTicks)
                     - robotHeadingRad * ShooterConfig.turretRadiansToTicks;
             double turretOutput =

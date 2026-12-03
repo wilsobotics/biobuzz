@@ -14,6 +14,8 @@ public final class CollectConfig {
 
     // robot + intake (Weaver geometry)
     public static int INTAKE_CAPACITY = 4;         // only for CountingIntakeStatus; real intake reports its own
+    /** CollectTest: drive the robot's Intake (rollers + beam-break count) instead of the X-button counter. Read at init. */
+    public static boolean USE_ROBOT_INTAKE = false;
     public static double INTAKE_WIDTH_IN = 11.3;
     public static double ROBOT_LENGTH_IN = 18.0;
     public static double ROBOT_WIDTH_IN = 18.0;

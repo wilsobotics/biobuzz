@@ -38,7 +38,7 @@ public class Shooter {
     double LOWER_POS = 0.0;
 
     public double hood_angle_to_pos(double angle) {
-        return LOWER_POS + (angle - LOWER_ANGLE) * ((UPPER_POS - LOWER_POS) / (UPPER_ANGLE - LOWER_ANGLE);
+        return LOWER_POS + (angle - LOWER_ANGLE) * ((UPPER_POS - LOWER_POS) / (UPPER_ANGLE - LOWER_ANGLE));
     }
 
     Sotm sotm = new Sotm();

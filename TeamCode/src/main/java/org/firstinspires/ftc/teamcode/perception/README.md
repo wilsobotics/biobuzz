@@ -74,6 +74,6 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 ## Integration points owned by others
 
 - `opmodes/RobotHooks.createFollower` — drivetrain team's Pedro 3 Follower.
-- `collect/IntakeStatus` — intake team's adapter (`ballCount`, `capacity`).
+- `collect/IntakeStatus` — what collect reads (`ballCount`, `capacity`). `opmodes/RobotIntakeStatus` wraps the robot `Intake` (beam-break count, `maxBalls`); collect only reads it, so the OpMode runs the rollers and calls `intake.periodic()`. `CollectTest` uses it when `Collect.USE_ROBOT_INTAKE` is on.
 - `PerceptionConfig.GOAL_PIPELINE` / `BALL_PIPELINES` — agree numbering with Vatsal. Default ball pipeline is slot 3
   (the shipped Hive Vision SSD on the team Limelight); change it if the slot layout changes.

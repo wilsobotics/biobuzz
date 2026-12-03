@@ -6,12 +6,14 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.Intake;
 import org.firstinspires.ftc.teamcode.collect.Alliance;
 import org.firstinspires.ftc.teamcode.collect.CollectCommand;
 import org.firstinspires.ftc.teamcode.collect.CollectConfig;
 import org.firstinspires.ftc.teamcode.collect.CollectRequest;
 import org.firstinspires.ftc.teamcode.collect.CollectResult;
 import org.firstinspires.ftc.teamcode.collect.FieldFrame;
+import org.firstinspires.ftc.teamcode.collect.IntakeStatus;
 import org.firstinspires.ftc.teamcode.collect.ObstacleProvider;
 import org.firstinspires.ftc.teamcode.collect.PedroPathFollower;
 import org.firstinspires.ftc.teamcode.collect.ZonePreset;
@@ -31,13 +33,17 @@ import dev.nextftc.ftc.NextFTCOpMode;
 /**
  * Bench/practice OpMode. Init: D-pad up = alliance, D-pad right = zone preset.
  * Run: press right bumper = collect (release or move a stick to cancel), X = "ball went in",
- * Y = reset count; otherwise sticks drive through the follower.
+ * Y = reset count; otherwise sticks drive through the follower. With Collect.USE_ROBOT_INTAKE
+ * on, the real Intake counts the balls instead: collect runs the rollers, X = rollers on,
+ * Y = rollers off and count reset.
  */
 @TeleOp(name = "Collect Test", group = "Perception")
 public final class CollectTest extends NextFTCOpMode {
     private final CameraSubsystem camera = new CameraSubsystem();
     private final BallTrackingSubsystem tracking = new BallTrackingSubsystem(camera);
-    private final CountingIntakeStatus intake = new CountingIntakeStatus(CollectConfig.INTAKE_CAPACITY);
+    private final CountingIntakeStatus counter = new CountingIntakeStatus(CollectConfig.INTAKE_CAPACITY);
+    private Intake robotIntake;          // null on the bench (USE_ROBOT_INTAKE false)
+    private IntakeStatus intake;
     private Follower follower;
     private PedroPathFollower pathFollower;
     private Alliance alliance = Alliance.RED;
@@ -59,6 +65,12 @@ public final class CollectTest extends NextFTCOpMode {
     public void onInit() {
         follower = RobotHooks.createFollower(hardwareMap);
         pathFollower = new PedroPathFollower(follower);
+        if (CollectConfig.USE_ROBOT_INTAKE) {
+            robotIntake = new Intake(hardwareMap);
+            intake = new RobotIntakeStatus(robotIntake);
+        } else {
+            intake = counter;
+        }
         camera.setPoseSource(new PoseSource() {
             @Override
             public Pose pose() {
@@ -89,10 +101,19 @@ public final class CollectTest extends NextFTCOpMode {
         follower.update();
         camera.recordPose(System.currentTimeMillis(), follower.pose());
         if (gamepad1.x && !lastX) {
-            intake.increment();
+            if (robotIntake != null) {
+                robotIntake.intake();
+            } else {
+                counter.increment();
+            }
         }
         if (gamepad1.y && !lastY) {
-            intake.reset();
+            if (robotIntake != null) {
+                robotIntake.stop();
+                robotIntake.resetBallCount();
+            } else {
+                counter.reset();
+            }
         }
         lastX = gamepad1.x;
         lastY = gamepad1.y;
@@ -100,6 +121,9 @@ public final class CollectTest extends NextFTCOpMode {
         if (activeAssist != null && !activeAssist.isScheduled()) {
             lastResult = active.result();
             activeAssist = null;
+            if (robotIntake != null && robotIntake.getState() == Intake.IntakeState.INTAKE) {
+                robotIntake.stop();   // collect is over; keep FULL/EJECT running so a full intake holds
+            }
         }
         boolean bumperPressed = gamepad1.right_bumper && !lastBumper;
         lastBumper = gamepad1.right_bumper;
@@ -119,6 +143,12 @@ public final class CollectTest extends NextFTCOpMode {
                 }
             });
             activeAssist.schedule();
+            if (robotIntake != null && !robotIntake.isFull()) {
+                robotIntake.intake();   // collect only reads the count; the rollers must be running
+            }
+        }
+        if (robotIntake != null) {
+            robotIntake.periodic();
         }
         if (activeAssist == null) {
             // Robot-centric manual drive; check the signs on the first run.

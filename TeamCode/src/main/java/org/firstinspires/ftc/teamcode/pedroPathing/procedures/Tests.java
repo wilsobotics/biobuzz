@@ -331,7 +331,7 @@ class TestsOdometry extends TuningOpMode<Boolean> {
     private boolean passedHeading = false;
 
     public TestsOdometry(Function<HardwareMap, Drivetrain> drivetrainFunction, Function<HardwareMap, Localizer> localizerFunction) {
-        super("Localization Test", "Verifies localization and manual control.", true);
+        super("Odometry Test", "Drives forward, strafes and turns, then checks each odometry pod's direction and resolution.", true);
         this.drivetrainFunction = drivetrainFunction;
         this.localizerFunction = localizerFunction;
     }

@@ -20,8 +20,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
  * The Pedro 3 follower for this robot: Pedro's own mecanum drive and Pinpoint localizer, and the
  * Foresight path algorithm. {@code opmodes.RobotHooks.createFollower} builds it from here.
  *
- * Each block below is what one AutoTune procedure prints (Driver Station: "Tuning" OpMode, see
- * {@link Tuning}). Run them in order and paste each printed block over the one here:
+ * Each block below is what one AutoTune procedure prints ({@link Tuning}). The procedures run from
+ * the Pedro web UI at http://192.168.43.1:10158 on the robot's Wi-Fi, not from a Driver Station
+ * OpMode list; the robot can move without pressing START there, so keep it on blocks or clear.
+ * Run them in order and paste each printed block over the one here:
  *   1. Mecanum Tuner   - motor names + directions (filled in from TeleOpDriver; confirm them).
  *   2. Pinpoint Tuner  - pod directions and pod offsets. The offsets below are still the SDK
  *                        sample's -84 / -168 mm, NOT this robot: measure before trusting any pose.

@@ -107,7 +107,10 @@ public class TeleOpDriver {
         // it is loaded into DriveConfig - the same fields the tuner and the dashboard write - so
         // there is exactly one copy of every gain.
         tuningLoaded = TuneStore.loadDrive(hardwareMap.appContext);
-        localization.setPodDirections(DriveConfig.xPodForward, DriveConfig.yPodForward);
+        // Copy the loaded directions into the config only: setPodDirections() writes them to the
+        // Pinpoint, which initialise() has not created yet. initialise() applies them itself.
+        localization.getConfig().xPodForward = DriveConfig.xPodForward;
+        localization.getConfig().yPodForward = DriveConfig.yPodForward;
         localization.initialise(startPose, telemetryEnabled);
     }
 

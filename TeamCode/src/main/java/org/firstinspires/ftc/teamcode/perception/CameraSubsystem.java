@@ -71,8 +71,9 @@ public final class CameraSubsystem implements Subsystem {
      */
     public void initialize(HardwareMap hw) {
         limelight = hw.get(Limelight3A.class, PerceptionConfig.LIMELIGHT_NAME);
+        // Optional: a robot config without the tilt servo runs as a fixed mount instead of throwing.
         tilt = PerceptionConfig.TILT_SERVO_NAME.isEmpty()
-                ? null : hw.get(Servo.class, PerceptionConfig.TILT_SERVO_NAME);
+                ? null : hw.tryGet(Servo.class, PerceptionConfig.TILT_SERVO_NAME);
         cycle = PipelineCycle.parse(PerceptionConfig.BALL_PIPELINES);
         mode = null;
         latestFrame = null;

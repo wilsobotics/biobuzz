@@ -48,7 +48,7 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 
 ## Behaviour notes
 
-- Only balls in open play are chased. A detection whose box (from `ta`, smaller side, so merged pairs still pass) is more than `MAX_SIZE_RATIO` times the size a floor ball would have at its projected range is off the floor (held in a robot, sitting on a structure) and is dropped before it reaches the map. It catches balls lifted about 4 in or more; a ball in another robot's intake at floor level still passes. Balls within `STRUCTURE_MARGIN_IN` of the hive base or a flower are never targets or hints.
+- Only balls in open play are chased. A detection whose box (from `ta`, smaller side, so merged pairs still pass) is more than `MAX_SIZE_RATIO` times the size a floor ball would have at its projected range is off the floor (held in a robot, sitting on a structure) and is dropped before it reaches the map. It catches balls lifted about 4 in or more; a ball in another robot's intake at floor level still passes. Balls within `STRUCTURE_MARGIN_IN` of a hive A-frame base or a flower are never targets or hints; balls on the open floor under the hive are.
 - The map uses the tight gate when either the sighting or the ball is precise, so far, blurry sightings can't absorb a nearby ball.
 - "In view but unseen" misses must be consecutive; one dropped detector frame never removes a ball.
 - A ball hidden behind a nearer ball (within atan2(diameter, range to the nearer ball) of its bearing) neither counts a miss nor resets it, so two balls in line are never deleted for being merged into one detection. The occluder can be a sighting in this frame or a confirmed map ball of any class seen within `OCCLUDER_RECENT_MS` (colour pipelines can't see other colours).
@@ -70,6 +70,36 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 ## Tests
 
 `./gradlew :TeamCode:testDebugUnitTest` (needs `local.properties` with `sdk.dir`).
+
+## Robot test OpModes (no follower needed)
+
+Both take the pose from the team's Pinpoint (`opmodes/PinpointPoseFeed` → `Localization`, converted by
+`collect/TeamFieldFrame`), so you push the robot by hand. Put it at `PerceptionTests.START_*` (Pedro
+frame; default = the start of the red auto path) before init. Watch FTC Dashboard.
+
+- **Ball Tracking Test**: camera → ball map, drawn live with every ball's class, position, sigma and
+  sight count. Checks the model, the camera mount numbers and the projection. The turret is not
+  powered: hold it at `TURRET_BALL_YAW_DEG`. Y clears the map.
+- **Weaver Plan Test**: A plans a pollen-only AUTO collect from where the robot is and draws the route
+  with the visiting order. Init: D-pad up = alliance, D-pad right = ball source (DEMO from
+  `PerceptionTests.DEMO_BALLS`, or LIVE from the camera). `USE_PINPOINT` off = plan from the start pose.
+- **Collect Test** drives the plan; it needs the follower (`RobotHooks`).
+
+Frames: the team's `FieldMap` (mm, field centre, +X red wall, +Y audience) and the Pedro frame are
+`PEDRO_ROTATION_DEG` 180 apart from our manual frame; with 180, Pedro = FieldMap / 25.4 + 72.
+
+Obstacles: the four perimeter walls, the HIVE as two A-frame bases (`FieldGeometry.hiveBases()`,
+`Collect.HIVE_BASE_WIDTH_IN` wide, at the pivot ends of the 49.46 × 38.95 in footprint) and the
+flowers (circles on the walls). The floor between the bases is open, so balls a TIP spills under the
+HIVE are targets. All are Weaver obstacles, are used for look poses, and are drawn grey on Dashboard.
+
+Balls near an obstacle: Weaver drives the robot centre over a target and keeps the robot `CLEARANCE_IN`
+off obstacles, which alone leaves no room for a ball within about 11 in of a wall, base or flower. So a
+ball closer than `Collect.TOUCH_TRIGGER_IN` to an obstacle is aimed at a front-intake "touch pose"
+instead: robot centre `INTAKE_REACH_IN − TOUCH_PUSH_IN` back from the ball along the obstacle normal,
+heading locked to face it (`CollectPlanner.touchPoint`). This is only where the robot drives; the intake
+itself is run by its owner. A ball wedged between two obstacles may still be unreachable; it is held
+and retried. Other robots are not obstacles yet: nothing feeds `ObstacleProvider`.
 
 ## Integration points owned by others
 

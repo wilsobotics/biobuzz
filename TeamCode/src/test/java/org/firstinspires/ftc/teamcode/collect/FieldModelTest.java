@@ -39,8 +39,15 @@ public class FieldModelTest {
     }
 
     @Test
-    public void staticObstaclesAreTheHiveAndFourFlowers() {
-        assertEquals(5, FieldGeometry.staticObstacles(new FieldFrame(0)).size());
+    public void staticObstaclesAreTheWallsTheTwoHiveBasesAndFourFlowers() {
+        assertEquals(10, FieldGeometry.staticObstacles(new FieldFrame(0)).size());
+        assertEquals(4, FieldGeometry.walls().size());
+        FieldRect[] bases = FieldGeometry.hiveBases();
+        assertEquals(2, bases.length);
+        assertEquals(FieldGeometry.HIVE.minX, bases[0].minX, 1e-9);
+        assertEquals(FieldGeometry.HIVE.maxX, bases[1].maxX, 1e-9);
+        assertEquals(FieldGeometry.HIVE.minY, bases[0].minY, 1e-9);
+        assertEquals(FieldGeometry.HIVE.maxY, bases[1].maxY, 1e-9);
     }
 
     @Test
@@ -82,18 +89,21 @@ public class FieldModelTest {
     }
 
     @Test
-    public void ballsInTheHiveOrAFlowerAreNotInOpenPlay() {
+    public void ballsAgainstAHiveBaseOrInAFlowerAreNotInOpenPlay() {
         AllowedArea a = new AllowedArea(CollectRequest.builder(Alliance.RED, false).build(), new FieldFrame(0));
         BallMap map = new BallMap();
-        MapSeeds.confirmed(map, BallClass.POLLEN, 72.0, 72.0,     // inside the hive base
+        MapSeeds.confirmed(map, BallClass.POLLEN, 48.5, 72.0,     // against the left hive base
+                BallClass.POLLEN, 95.5, 60.0,                      // against the right hive base
                 BallClass.POLLEN, 48.0, 142.0,                     // in a flower on the wall
+                BallClass.POLLEN, 72.0, 72.0,                      // under the hive: open (TIP spill)
                 BallClass.POLLEN, 30.0, 30.0,                      // loose on the floor
-                BallClass.POLLEN, 44.0, 72.0);                     // on the floor just outside the hive
+                BallClass.POLLEN, 44.0, 72.0);                     // just outside the left base
         for (MapBall b : map.all()) {
-            boolean open = b.x() < 50 && (b.y() < 100);
+            boolean open = !(b.x() == 48.5 || b.x() == 95.5 || b.y() == 142.0);
             assertEquals("ball at " + b.x() + "," + b.y(), open, a.targetOk(b));
         }
-        assertTrue(FieldGeometry.inStructure(72, 72, 0));
+        assertFalse(FieldGeometry.inStructure(72, 72, 0));
+        assertTrue(FieldGeometry.inStructure(48, 72, 0));
         assertTrue(FieldGeometry.inStructure(140, 96, 0));
         assertFalse(FieldGeometry.inStructure(44, 72, 1.0));
     }

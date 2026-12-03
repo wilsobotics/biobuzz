@@ -38,17 +38,19 @@ public class SearchPlannerTest {
     }
 
     @Test
-    public void hintLookPoseSwingsRoundTheHiveInsteadOfLandingInIt() {
+    public void hintLookPoseKeepsClearOfTheHiveBases() {
         BallMap map = new BallMap();
         MapSeeds.hints(map, BallClass.POLLEN, 110.0, 70.0);
         CollectRequest req = CollectRequest.builder(Alliance.RED, false).build();
-        Pose from = new Pose(20, 70, 0);   // the direct standoff (80,70) is inside the hive
+        Pose from = new Pose(20, 70, 0);   // the direct standoff (80,70) is under the hive, between the bases
         SearchPlanner.Look l = search.nextLook(from, map.hints(), req, new AllowedArea(req, frame),
                 new HashSet<String>());
         assertNotNull(l);
         double margin = CollectConfig.ROBOT_LENGTH_IN / 2 + CollectConfig.CLEARANCE_IN;
-        Zone hive = FieldGeometry.rectZone(FieldGeometry.HIVE, frame);
-        assertTrue("look " + l.pose, hive.distanceTo(new Point(l.pose.x(), l.pose.y())) >= margin);
+        for (FieldRect r : FieldGeometry.hiveBases()) {
+            Zone base = FieldGeometry.rectZone(r, frame);
+            assertTrue("look " + l.pose, base.distanceTo(new Point(l.pose.x(), l.pose.y())) >= margin);
+        }
         assertEquals(CollectConfig.LOOK_DISTANCE_IN, Math.hypot(110 - l.pose.x(), 70 - l.pose.y()), 1e-6);
         assertEquals(0, Angles.wrap(Math.atan2(70 - l.pose.y(), 110 - l.pose.x()) - l.pose.heading()), 1e-6);
     }

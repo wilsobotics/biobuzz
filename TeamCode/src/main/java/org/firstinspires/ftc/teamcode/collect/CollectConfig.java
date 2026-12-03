@@ -9,7 +9,9 @@ public final class CollectConfig {
     }
 
     // frames
-    public static double PEDRO_ROTATION_DEG = 0;   // manual frame -> Pedro frame, multiples of 90
+    // manual frame -> Pedro frame, multiples of 90. 180 = the drivetrain's Pedro Visualizer path (2 Dec 2026):
+    // red wall at x = 144, audience wall at y = 144, red garden in the top-right corner.
+    public static double PEDRO_ROTATION_DEG = 180;
     public static double DASH_ROTATION_DEG = 0;    // Pedro frame -> dashboard drawing
 
     // robot + intake (Weaver geometry)
@@ -20,7 +22,19 @@ public final class CollectConfig {
     public static double ROBOT_LENGTH_IN = 18.0;
     public static double ROBOT_WIDTH_IN = 18.0;
     public static double CLEARANCE_IN = 2.0;
+    /**
+     * A ball closer than this to an obstacle (hive base, flower, wall) is approached front-intake
+     * first, facing the obstacle, instead of Weaver's robot-centre-over-the-ball (which needs
+     * half the robot + clearance of room around the ball).
+     */
+    public static double TOUCH_TRIGGER_IN = 15.0;
+    /** How far the intake mouth goes past the ball centre on such an approach. */
+    public static double TOUCH_PUSH_IN = 2.0;
     public static int MAX_WEAVER_TARGETS = 7;      // Weaver's exact-ordering cap
+
+    // field
+    /** Width of each HIVE A-frame base on the floor (Pedro Visualizer: 2.6 in). Measure at the field. */
+    public static double HIVE_BASE_WIDTH_IN = 3.0;
 
     // zones
     public static double MIDLINE_MARGIN_IN = 4.0;

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.collect;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.pedropathing.math.Pose;
@@ -13,6 +14,7 @@ import org.firstinspires.ftc.teamcode.perception.Angles;
 import org.firstinspires.ftc.teamcode.perception.BallClass;
 import org.firstinspires.ftc.teamcode.perception.BallMap;
 import org.firstinspires.ftc.teamcode.perception.MapBall;
+import org.firstinspires.ftc.teamcode.perception.PerceptionConfig;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -162,10 +164,10 @@ public class CollectPlannerTest {
         AllowedArea area = new AllowedArea(req, frame);
         List<ObstacleProvider> none = Collections.<ObstacleProvider>emptyList();
         List<Zone> inside = planner.obstacles(robot, area, none);
-        assertEquals(6, inside.size());                      // 5 static + the opponent-half barrier
+        assertEquals(11, inside.size());                     // 10 static + the opponent-half barrier
         assertTrue(anyContains(inside, 100, 20));
         List<Zone> across = planner.obstacles(new Pose(100, 20, 0), area, none);
-        assertEquals(5, across.size());                      // no barrier: it must be able to drive home
+        assertEquals(10, across.size());                     // no barrier: it must be able to drive home
         assertFalse(anyContains(across, 100, 20));
     }
 
@@ -195,5 +197,97 @@ public class CollectPlannerTest {
             maxStep = Math.max(maxStep, Math.abs(step));
         }
         assertTrue("max heading step " + maxStep, maxStep < 0.5); // no last-moment hook swing
+    }
+
+    @Test
+    public void plansTheRedTipSpillFromTheAutoStartInThePedroVisualizerFrame() {
+        // .pp frame: red wall at x = 144 (PEDRO_ROTATION_DEG 180). Spill on the red side of the HIVE.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        CollectRequest req = CollectRequest.builder(Alliance.RED, true).classes(BallClass.POLLEN).build();
+        AllowedArea area = new AllowedArea(req, pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 112.0, 62.0, BallClass.POLLEN, 116.0, 80.0,
+                BallClass.POLLEN, 108.0, 40.0, BallClass.POLLEN, 100.0, 110.0, BallClass.POLLEN, 30.0, 70.0);
+        Pose start = new Pose(83.4, 132.9, Math.PI / 2);
+        List<MapBall> chosen = p.chooseTargets(start, map.all(), req, area, 4, none);
+        assertEquals(4, chosen.size());
+        for (MapBall b : chosen) {
+            assertTrue("blue-side ball chosen in AUTO: " + b.x(), b.x() > 72);
+        }
+        CollectPlanner.Plan plan = p.plan(start, chosen, p.obstacles(start, area,
+                Collections.<ObstacleProvider>emptyList()));
+        assertNotNull(p.lastError(), plan);
+        assertEquals(4, plan.targets.size());
+    }
+
+    @Test
+    public void tipSpillBesideAndUnderTheHiveIsReachable() {
+        // The HIVE is two A-frame bases (Pedro x 47-50 and 94-97 here), open between them.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        List<Zone> obstacles = FieldGeometry.staticObstacles(pp);
+        Pose from = new Pose(130, 72, Math.PI);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 109.0, 72.0);   // 12 in outside a base
+        CollectPlanner.Plan beside = p.plan(from, map.all(), obstacles);
+        assertNotNull(p.lastError(), beside);
+        map = new BallMap();
+        MapSeeds.confirmed(map, BallClass.POLLEN, 72.0, 72.0);    // under the hive, between the bases
+        CollectPlanner.Plan under = p.plan(from, map.all(), obstacles);
+        assertNotNull(p.lastError(), under);
+    }
+
+    @Test
+    public void ballNearAnObstacleIsAimedAtTheFrontIntakeTouchPose() {
+        // Pedro 180: the right-hand hive base is x 94-97. Ball 5 in to its right.
+        List<Zone> obstacles = FieldGeometry.staticObstacles(new FieldFrame(180));
+        Point touch = CollectPlanner.touchPoint(102, 72, obstacles);
+        assertNotNull(touch);
+        double back = PerceptionConfig.INTAKE_REACH_IN - CollectConfig.TOUCH_PUSH_IN;
+        assertEquals(102 + back, touch.getX(), 0.05);
+        assertEquals(72, touch.getY(), 0.05);
+        assertEquals(Math.PI, Math.abs(touch.getHeadingRad()), 0.01);       // facing the base
+        // The intake mouth reaches past the ball centre.
+        double mouthX = touch.getX() + PerceptionConfig.INTAKE_REACH_IN * Math.cos(touch.getHeadingRad());
+        assertEquals(102 - CollectConfig.TOUCH_PUSH_IN, mouthX, 0.05);
+        assertNull("open floor keeps Weaver's own approach", CollectPlanner.touchPoint(120, 30, obstacles));
+    }
+
+    @Test
+    public void ballsHardAgainstABaseAWallOrAFlowerAreReachable() {
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        List<Zone> obstacles = FieldGeometry.staticObstacles(pp);
+        double[][] balls = {
+                {102, 72},    // 5 in right of a hive base
+                {90, 72},     // 4 in inside the same base, under the hive
+                {139, 30},    // 5 in off the red wall
+                {110, 140},   // 4 in off the audience wall
+                {134, 96}};   // beside the red-wall flower (Pedro 144,96)
+        for (double[] xy : balls) {
+            map = new BallMap();
+            MapSeeds.confirmed(map, BallClass.POLLEN, xy[0], xy[1]);
+            CollectPlanner.Plan plan = p.plan(new Pose(115, 40, Math.PI / 2), map.all(), obstacles);
+            assertNotNull("ball " + xy[0] + "," + xy[1] + ": " + p.lastError(), plan);
+            Point touch = CollectPlanner.touchPoint(xy[0], xy[1], obstacles);
+            Point end = plan.preview.get(plan.preview.size() - 1);
+            assertTrue("ends at the touch pose for " + xy[0] + "," + xy[1], touch.distanceTo(end) < 1.0);
+        }
+    }
+
+    @Test
+    public void routeNeverCrossesAHiveBase() {
+        // From the right of the right-hand base to a ball left of it: the route goes round the base.
+        FieldFrame pp = new FieldFrame(180);
+        CollectPlanner p = new CollectPlanner(pp);
+        MapSeeds.confirmed(map, BallClass.POLLEN, 80.0, 72.0);
+        CollectPlanner.Plan plan = p.plan(new Pose(115, 72, Math.PI), map.all(), FieldGeometry.staticObstacles(pp));
+        assertNotNull(p.lastError(), plan);
+        for (FieldRect r : FieldGeometry.hiveBases()) {
+            Zone base = FieldGeometry.rectZone(r, pp);
+            for (Point pt : plan.preview) {
+                assertTrue("route point " + pt.getX() + "," + pt.getY() + " inside a base",
+                        base.distanceTo(pt) > 0);
+            }
+        }
     }
 }

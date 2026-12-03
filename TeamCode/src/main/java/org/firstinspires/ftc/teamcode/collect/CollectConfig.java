@@ -20,7 +20,7 @@ public final class CollectConfig {
     public static boolean USE_ROBOT_INTAKE = false;
     public static double INTAKE_WIDTH_IN = 11.3;
     public static double ROBOT_LENGTH_IN = 18.0;
-    public static double ROBOT_WIDTH_IN = 18.0;
+    public static double ROBOT_WIDTH_IN = 15.0;        // frame width, measured 3 Dec 2026
     public static double CLEARANCE_IN = 2.0;
     /**
      * A ball closer than this to an obstacle (hive base, flower, wall) is approached front-intake

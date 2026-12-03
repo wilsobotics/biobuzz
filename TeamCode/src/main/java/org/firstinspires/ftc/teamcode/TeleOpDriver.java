@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -61,12 +62,30 @@ public class TeleOpDriver {
     private double targetYmm;
     private double targetHeadingRad;
 
+    // Last pose sampled from the bus. getPose() returns this, so a caller that reads twice in one
+    // loop still costs a single Pinpoint read (see updateOdometry()).
+    private Pose2D cachedPose = new Pose2D(DistanceUnit.MM, 0, 0, AngleUnit.RADIANS, 0);
+
+    // A stick was pushed while the hold brake was engaged; one-shot, read by consumeStickBreach().
+    private boolean stickBreachLatch = false;
+
+    // Scratch space for the per-loop hold maths, so drive() allocates nothing.
+    private double holdForwardOut;
+    private double holdRightOut;
+    private final double[] wheelSpeeds = new double[4];
+
     private boolean translateInputActive = false;
     private boolean rotateInputActive = false;
     private boolean odometryReady = false;
     private boolean telemetryEnabled = true;
     private boolean tuningLoaded = false;
     private String driveMode = "FIELD";
+
+    // Starting pose written into the Pinpoint at init. The origin by default: that is the frame
+    // the hold-brake targets and the AutoTuner assume. Call setStartingPose() for a match tile.
+    private double startXmm = 0;
+    private double startYmm = 0;
+    private double startHeadingRad = 0;
 
     public TeleOpDriver(HardwareMap hardwareMap, Telemetry telemetry, Gamepad gamepad) {
         this(hardwareMap, telemetry, gamepad, new Tuning());
@@ -136,6 +155,17 @@ public class TeleOpDriver {
 
     public void toggleHoldBrake() {
         setHoldBrake(!isHoldBrakeEnabled);
+    }
+
+    /**
+     * True if a stick was pushed while the hold brake was engaged; clears on read. A stick input
+     * drops the hold, which silently turns a tuning trial into a manually driven robot, so the
+     * AutoTuner uses this to throw the trial away instead of scoring it.
+     */
+    public boolean consumeStickBreach() {
+        boolean breach = stickBreachLatch;
+        stickBreachLatch = false;
+        return breach;
     }
 
     /** Locks the hold onto a specific pose. Used by the AutoTuner to set up a known error. */
@@ -258,6 +288,13 @@ public class TeleOpDriver {
         backRight.setPower(0);
     }
 
+    private double normalizeAngle(double radians) {
+        double angle = radians;
+        while (angle > Math.PI) angle -= 2 * Math.PI;
+        while (angle < -Math.PI) angle += 2 * Math.PI;
+        return angle;
+    }
+
     private double clamp(double value, double limit) {
         return Math.max(-limit, Math.min(limit, value));
     }
@@ -345,6 +382,12 @@ public class TeleOpDriver {
         translateInputActive = updateInputLatch(translateInputActive,
                 Math.max(Math.abs(forward), Math.abs(strafe)));
         rotateInputActive = updateInputLatch(rotateInputActive, Math.abs(rotate));
+
+        // Any real stick input while the brake is engaged drops the hold. Latch that, so a caller
+        // (the AutoTuner) can tell a legitimate trial from one a stray thumb just ruined.
+        if (isHoldBrakeEnabled && (translateInputActive || rotateInputActive)) {
+            stickBreachLatch = true;
+        }
 
         boolean holdActive = isHoldBrakeEnabled && odometryReady && !translateInputActive;
 

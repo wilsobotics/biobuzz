@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import android.sax.TextElementListener;
+
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -7,10 +9,13 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class ManualTuner {
+    Telemetry telemetry;
     public enum Level {HIGH, LOW}
     public enum Low {MOTOR, SERVO, CRSERVO}
     public enum High {SHOOTER, INTAKE, DRIVE}
@@ -25,8 +30,7 @@ public class ManualTuner {
     public int servoIndex;
     public List<CRServo> CRservos;
     public int CRservoIndex;
-    public String activeHardware;
-    public ManualTuner(HardwareMap hardwareMap) {
+    public ManualTuner(HardwareMap hardwareMap, Telemetry telemetry) {
         motors = hardwareMap.getAll(DcMotorEx.class);
         servos = hardwareMap.getAll(Servo.class);
         CRservos = hardwareMap.getAll(CRServo.class);
@@ -40,6 +44,8 @@ public class ManualTuner {
         highList.add(High.INTAKE);
         highList.add(High.DRIVE);
         highIndex = 0;
+
+        this.telemetry = telemetry;
     }
 
     public void reset_hardware() {
@@ -60,8 +66,10 @@ public class ManualTuner {
         if (toggleLowHigh) {
             if (level == Level.HIGH) {
                 level = Level.LOW;
+                reset_hardware();
             } else {
                 level = Level.HIGH;
+                reset_hardware();
             }
         }
         if (scrollUpComponent) {
@@ -100,6 +108,7 @@ public class ManualTuner {
                         if (decreasePower) {
                             motor.setPower(motor.getPower()-0.05);
                         }
+
                     case SERVO:
                         Servo servo = servos.get(servoIndex);
                         PwmControl pwm = (PwmControl) servo;
@@ -119,6 +128,18 @@ public class ManualTuner {
                             crservo.setPower(crservo.getPower()-0.05);
                         }
                 }
+        }
+        telemetry.addData("MOTORS", "");
+        for (int i = 0; i < motors.size(); i++) {
+            telemetry.addData(motors.get(i).getDeviceName(), motors.get(i).getPower());
+        }
+        telemetry.addData("SERVOS", "");
+        for (int i = 0; i < servos.size(); i++) {
+            telemetry.addData(servos.get(i).getDeviceName(), servos.get(i).getPosition());
+        }
+        telemetry.addData("CRSERVOS", "");
+        for (int i = 0; i < CRservos.size(); i++) {
+            telemetry.addData(CRservos.get(i).getDeviceName(), CRservos.get(i).getPower());
         }
     }
 }

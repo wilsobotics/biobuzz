@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 @TeleOp(name = "Manual Tuner")
 public class ManualTunerOpmode extends LinearOpMode {
-    ManualTuner tuner = new ManualTuner(hardwareMap);
+    ManualTuner tuner = new ManualTuner(hardwareMap, telemetry);
     TeleOpDriver drive  = new TeleOpDriver(hardwareMap, telemetry, gamepad1);
 
     @Override
@@ -15,7 +15,7 @@ public class ManualTunerOpmode extends LinearOpMode {
         while (opModeIsActive()) {
             drive.drive(0.75);
             tuner.periodic(gamepad1.touchpadWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadUpWasPressed(), gamepad1.dpadDownWasPressed());
-            telemetry.addData("component", tuner.)
+            telemetry.update();
         }
     }
 }

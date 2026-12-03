@@ -59,6 +59,8 @@ public class ShooterConfig {
     public static double hoodUpperPos = 1.0;
     /** TeleOp: how far one D-pad up/down press moves the hood, in degrees. */
     public static double teleopHoodStepDeg = 2.0;
+    /** TeleOp: turret power while D-pad right is held (left = the negative). Flip the sign if reversed. */
+    public static double teleopTurretPower = 0.3;
 
     // ---- presets ----
     /** Straight-ahead shot used when no ballistics solution is available. */

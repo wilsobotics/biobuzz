@@ -37,7 +37,12 @@ public final class PerceptionConfig {
     public static double VFOV_DEG = 42.0;
 
     // sighting quality
-    public static double MIN_CONFIDENCE = 0.25;          // junk floor only; real thresholds from capture data
+    /**
+     * Pollen model (2 Dec 2026): the shipped Hive Vision SSD in slot 3 at 0.3. Prelim capture: 0 false
+     * boxes, colours 100% right, pollen 0.86-1.00 to 72 in (0.05 at 96). RepLiteDet sees pollen further
+     * but calls red nectar pollen and gave 1 false box per frame; d0 had duplicates and false hits.
+     */
+    public static double MIN_CONFIDENCE = 0.3;
     public static double GOOD_RANGE_IN = 48.0;
     public static double MAX_RANGE_IN = 120.0;
     public static double FAR_RANGE_FACTOR = 0.3;
@@ -45,7 +50,8 @@ public final class PerceptionConfig {
     public static double EDGE_FACTOR = 0.6;
     public static double ANGLE_SIGMA_DEG = 0.5;          // assumed angle noise -> position sigma
     public static double MIN_SIGMA_IN = 0.5;
-    public static double TARGET_QUALITY = 0.5;
+    /** conf x range x edge factor. 0.25 lets a shipped-SSD 0.3 hit at <= 48 in (its scores run 0.3-0.6) be a target. */
+    public static double TARGET_QUALITY = 0.25;
     public static double TARGET_SIGMA_IN = 2.0;
     public static double MAYBE_TWO_ASPECT = 1.6;
     /**

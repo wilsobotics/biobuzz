@@ -25,6 +25,7 @@ public class ManualTuner {
     public int servoIndex;
     public List<CRServo> CRservos;
     public int CRservoIndex;
+    public String activeHardware;
     public ManualTuner(HardwareMap hardwareMap) {
         motors = hardwareMap.getAll(DcMotorEx.class);
         servos = hardwareMap.getAll(Servo.class);

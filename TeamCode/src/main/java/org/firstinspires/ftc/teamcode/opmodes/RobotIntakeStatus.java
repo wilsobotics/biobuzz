@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import org.firstinspires.ftc.teamcode.Intake;
 import org.firstinspires.ftc.teamcode.collect.IntakeStatus;
 
 import java.util.function.IntSupplier;
@@ -14,7 +15,7 @@ public final class RobotIntakeStatus implements IntakeStatus {
     private final IntSupplier capacity;
 
     public RobotIntakeStatus(Intake intake) {
-        this(intake::getBallCount, () -> IntakeConfig.maxBalls);
+        this(intake::getBallCount, () -> intake.getSettings().maxBalls);
     }
 
     /** For tests and for intakes other than {@link Intake}. */

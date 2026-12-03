@@ -27,10 +27,12 @@ public final class PerceptionConfig {
     /** Max wait for a pose newer than a frame's capture time before using the newest pose anyway. */
     public static long POSE_WAIT_MAX_MS = 100;
 
-    // mount (from CAD at turret 0 deg; update when the mount is final)
-    public static double CAM_FORWARD_IN = 0.0;
-    public static double CAM_LEFT_IN = 0.0;
-    public static double CAM_HEIGHT_IN = 12.4;
+    // mount: lens position from the robot centre, measured on the robot 3 Dec 2026 with the turret
+    // at 0 deg (17 cm forward, 19.5 cm from the left edge of the 15 in frame, 30 cm up). The camera
+    // swings with the turret, so these hold only at TURRET_BALL_YAW_DEG = 0; re-measure if that changes.
+    public static double CAM_FORWARD_IN = 6.69;
+    public static double CAM_LEFT_IN = -0.18;            // 0.45 cm right of the centre line
+    public static double CAM_HEIGHT_IN = 11.81;
     public static double BALL_PITCH_DOWN_DEG = 25.0;     // set from the prelim bench
     public static double TURRET_BALL_YAW_DEG = 0.0;      // 180 later for the dual intake
     public static double HFOV_DEG = 54.5;

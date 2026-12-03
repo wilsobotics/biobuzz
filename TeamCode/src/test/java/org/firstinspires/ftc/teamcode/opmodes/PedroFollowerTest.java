@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import com.pedropathing.algorithm.Foresight;
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
@@ -21,9 +21,9 @@ import java.util.Map;
 /**
  * The auto cannot run without a Follower, and the Follower cannot be built without a complete
  * {@link com.pedropathing.algorithm.ForesightConfig}. That configuration is all required fields with
- * no defaults, so a missing one only shows up at run time - on the field. This test builds the same
- * follower {@code RobotHooks.createFollower} does, with the hardware replaced by fakes, and checks
- * that it accepts a path and commands power.
+ * no defaults, so a missing one only shows up at run time - on the field. This test builds a
+ * follower with {@code Constants.algorithm()}, as {@code RobotHooks.createFollower} does, with the
+ * hardware replaced by fakes, and checks that it accepts a path and commands power.
  */
 public class PedroFollowerTest {
 
@@ -32,7 +32,7 @@ public class PedroFollowerTest {
         FakeLocalizer localizer = new FakeLocalizer();
         FakeDrivetrain drivetrain = new FakeDrivetrain();
         Follower follower = new Follower(localizer, drivetrain,
-                new Foresight(RobotHooks.foresightConfig()));
+                Constants.algorithm());
 
         follower.setPose(new Pose(0, 0, 0));
         Path path = new AtomicPath(new com.pedropathing.paths.curves.Line(

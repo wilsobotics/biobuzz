@@ -22,6 +22,8 @@ import dev.nextftc.ftc.ActiveOpMode;
 public final class CameraSubsystem implements Subsystem {
     private Limelight3A limelight;
     private Servo tilt;
+    private int requestedPipeline = -1;
+    private long lastSwitchMs;
     private PoseSource poseSource;
     private BooleanSupplier turretOk;          // null = no turret check, always ready
     private long turretReadySinceMs = FrameGate.TURRET_NOT_READY;
@@ -71,8 +73,9 @@ public final class CameraSubsystem implements Subsystem {
      */
     public void initialize(HardwareMap hw) {
         limelight = hw.get(Limelight3A.class, PerceptionConfig.LIMELIGHT_NAME);
+        // Optional: a robot config without the tilt servo runs as a fixed mount instead of throwing.
         tilt = PerceptionConfig.TILT_SERVO_NAME.isEmpty()
-                ? null : hw.get(Servo.class, PerceptionConfig.TILT_SERVO_NAME);
+                ? null : hw.tryGet(Servo.class, PerceptionConfig.TILT_SERVO_NAME);
         cycle = PipelineCycle.parse(PerceptionConfig.BALL_PIPELINES);
         mode = null;
         latestFrame = null;
@@ -91,8 +94,9 @@ public final class CameraSubsystem implements Subsystem {
             tilt.setPosition(m == CameraMode.BALL ? PerceptionConfig.TILT_BALL_POS : PerceptionConfig.TILT_GOAL_POS);
         }
         int index = m == CameraMode.BALL ? cycle.current().index : PerceptionConfig.GOAL_PIPELINE;
-        limelight.pipelineSwitch(index);
-        gate.expect(index, System.currentTimeMillis(), PerceptionConfig.MODE_SETTLE_MS);
+        long now = System.currentTimeMillis();
+        switchPipeline(index, now);
+        gate.expect(index, now, PerceptionConfig.MODE_SETTLE_MS);
         latestFrame = null;
     }
 
@@ -123,14 +127,26 @@ public final class CameraSubsystem implements Subsystem {
         PipelineSpec spec = mode == CameraMode.BALL ? cycle.current() : null;
         CameraFrame f = gate.accept(toRaw(r), now, mode, spec, poses, turretReadySinceMs);
         if (f == null) {
+            // A lost switch POST (Limelight still booting, a dropped request) would otherwise leave
+            // every result on the wrong pipeline for the rest of the OpMode: send it again.
+            if (gate.lastReject() == FrameGate.Reject.WRONG_PIPELINE
+                    && now - lastSwitchMs >= PerceptionConfig.PIPELINE_RETRY_MS) {
+                switchPipeline(requestedPipeline, now);
+            }
             return;
         }
         latestFrame = f;
         if (mode == CameraMode.BALL && cycle.size() > 1) {
             PipelineSpec next = cycle.advance();
-            limelight.pipelineSwitch(next.index);
+            switchPipeline(next.index, now);
             gate.expect(next.index, now, PerceptionConfig.PIPELINE_SETTLE_MS);
         }
+    }
+
+    private void switchPipeline(int index, long now) {
+        requestedPipeline = index;
+        lastSwitchMs = now;
+        limelight.pipelineSwitch(index);
     }
 
     /** Tracks when the turret check last became true (TURRET_NOT_READY while it is false). */
@@ -162,7 +178,7 @@ public final class CameraSubsystem implements Subsystem {
                         Detection.aspectFromCorners(c.getTargetCorners()), c.getTargetArea()));
             }
         }
-        return new RawResult(r.getControlHubTimeStamp(), r.getStaleness(), r.getPipelineIndex(),
+        return new RawResult(r.getControlHubTimeStamp(), r.getTimestamp(), r.getStaleness(), r.getPipelineIndex(),
                 r.getCaptureLatency(), r.getTargetingLatency(), det, col);
     }
 

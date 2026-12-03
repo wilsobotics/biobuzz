@@ -25,6 +25,10 @@ public final class FrameGate {
     private Reject lastReject = Reject.NO_RESULT;
     private long pendingTimestampMs = Long.MIN_VALUE;
     private long pendingSinceMs;
+    // The SDK re-parses and re-stamps the same Limelight image on every 10 ms poll. A result is
+    // keyed by the Limelight's own "ts", and keeps the Control Hub time it was first seen at.
+    private double seenLlTimestamp = Double.NaN;
+    private long seenChMs = Long.MIN_VALUE;
 
     /** Call on every pipeline switch / mode change. */
     public void expect(int pipelineIndex, long nowMs, long settleMs) {
@@ -45,7 +49,8 @@ public final class FrameGate {
         if (r == null) {
             return reject(Reject.NO_RESULT);
         }
-        if (r.chTimestampMs == lastTimestampMs) {
+        long ch = firstSeenChMs(r);
+        if (ch == lastTimestampMs) {
             // Repeat poll of the same result: keep the reason it was rejected for (e.g. SETTLING)
             // so telemetry does not flicker. After an accepted frame, report NOT_NEW.
             if (lastReject == Reject.NONE || lastReject == Reject.NO_RESULT) {
@@ -54,14 +59,14 @@ public final class FrameGate {
             return null;
         }
         long previousTimestampMs = lastTimestampMs;
-        lastTimestampMs = r.chTimestampMs;
+        lastTimestampMs = ch;
         if (r.pipelineIndex != expectedPipeline) {
             return reject(Reject.WRONG_PIPELINE);
         }
-        if (r.stalenessMs > PerceptionConfig.MAX_STALENESS_MS) {
+        if (r.stalenessMs + (r.chTimestampMs - ch) > PerceptionConfig.MAX_STALENESS_MS) {
             return reject(Reject.STALE);
         }
-        long capture = r.chTimestampMs - Math.round(r.captureLatencyMs + r.targetingLatencyMs);
+        long capture = ch - Math.round(r.captureLatencyMs + r.targetingLatencyMs);
         if (capture < settleUntilMs) {
             return reject(Reject.SETTLING); // judged by when the image was taken, not when it was polled
         }
@@ -71,8 +76,8 @@ public final class FrameGate {
         }
         long newest = poses.newestTime();
         if (newest != Long.MIN_VALUE && capture > newest) {
-            if (pendingTimestampMs != r.chTimestampMs) {
-                pendingTimestampMs = r.chTimestampMs;
+            if (pendingTimestampMs != ch) {
+                pendingTimestampMs = ch;
                 pendingSinceMs = nowMs;
             }
             if (nowMs - pendingSinceMs < PerceptionConfig.POSE_WAIT_MAX_MS) {
@@ -98,6 +103,19 @@ public final class FrameGate {
         lastReject = Reject.NONE;
         return new CameraFrame(nextId++, mode, mode == CameraMode.BALL ? spec : null, capture, pose,
                 Collections.unmodifiableList(balls));
+    }
+
+    /** Control Hub time this image was first polled at; repeat polls of one image share it. */
+    private long firstSeenChMs(RawResult r) {
+        double ts = r.llTimestamp;
+        if (Double.isNaN(ts) || ts == 0) {
+            return r.chTimestampMs;   // no Limelight timestamp: every poll counts as new
+        }
+        if (ts != seenLlTimestamp) {
+            seenLlTimestamp = ts;
+            seenChMs = r.chTimestampMs;
+        }
+        return seenChMs;
     }
 
     private CameraFrame reject(Reject why) {

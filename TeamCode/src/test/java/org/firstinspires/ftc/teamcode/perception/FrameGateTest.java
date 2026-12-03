@@ -56,6 +56,35 @@ public class FrameGateTest {
         assertEquals(FrameGate.Reject.NOT_NEW, gate.lastReject());
     }
 
+    private static RawResult poll(long ch, double llTs, long stale) {
+        return new RawResult(ch, llTs, stale, 1, 20, 30, one(0), Collections.<Detection>emptyList());
+    }
+
+    @Test
+    public void repollOfTheSameLimelightImageIsNotNew() {
+        // The SDK re-stamps the Control Hub time on every poll; the Limelight ts is what identifies an image.
+        CameraFrame f = gate.accept(poll(500, 7.0, 10), 520, CameraMode.BALL, NEURAL, poses, READY);
+        assertNotNull(f);
+        assertEquals(450, f.captureTimeMs);
+        assertNull(gate.accept(poll(510, 7.0, 0), 530, CameraMode.BALL, NEURAL, poses, READY));
+        assertEquals(FrameGate.Reject.NOT_NEW, gate.lastReject());
+        CameraFrame next = gate.accept(poll(540, 8.0, 0), 545, CameraMode.BALL, NEURAL, poses, READY);
+        assertNotNull(next);
+        assertEquals(490, next.captureTimeMs);
+    }
+
+    @Test
+    public void poseWaitIsNotRestartedByRepolls() {
+        // capture 1050 is after the newest pose (1000): pending, and the wait counts from the first poll.
+        assertNull(gate.accept(poll(1100, 9.0, 10), 1100, CameraMode.BALL, NEURAL, poses, READY));
+        assertEquals(FrameGate.Reject.POSE_PENDING, gate.lastReject());
+        assertNull(gate.accept(poll(1150, 9.0, 0), 1150, CameraMode.BALL, NEURAL, poses, READY));
+        assertEquals(FrameGate.Reject.POSE_PENDING, gate.lastReject());
+        CameraFrame f = gate.accept(poll(1210, 9.0, 0), 1210, CameraMode.BALL, NEURAL, poses, READY);
+        assertNotNull(f);
+        assertEquals(1050, f.captureTimeMs);
+    }
+
     @Test
     public void wrongPipelineIsRejected() {
         assertNull(gate.accept(raw(500, 0, 10, one(0), Collections.<Detection>emptyList()),

@@ -27,6 +27,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 import dev.nextftc.core.commands.Command;
+import dev.nextftc.core.commands.CommandManager;
 import dev.nextftc.core.components.SubsystemComponent;
 import dev.nextftc.ftc.NextFTCOpMode;
 
@@ -58,7 +59,8 @@ public final class CollectTest extends NextFTCOpMode {
     private CollectResult lastResult;
 
     public CollectTest() {
-        addComponents(new SubsystemComponent(camera, tracking));
+        // CommandManager runs scheduled commands (in its postUpdate); without it schedule() only queues.
+        addComponents(new SubsystemComponent(camera, tracking), CommandManager.INSTANCE);
     }
 
     @Override

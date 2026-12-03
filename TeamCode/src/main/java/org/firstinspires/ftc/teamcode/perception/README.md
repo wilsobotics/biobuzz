@@ -101,6 +101,18 @@ heading locked to face it (`CollectPlanner.touchPoint`). This is only where the 
 itself is run by its owner. A ball wedged between two obstacles may still be unreachable; it is held
 and retried. Other robots are not obstacles yet: nothing feeds `ObstacleProvider`.
 
+## Auto (`auto/FlowerHiveAuto`)
+
+Hardcoded phases from the drivetrain team's Pedro Visualizer file (`auto/AutoRoute`, red; blue is
+the same route turned half a turn about the field centre): preload shot → right FLOWER intake →
+bottom FLOWER shoot + intake → back off, shoot → drive up intaking, shoot → GARDEN intake → shoot →
+tip game (Weaver collect of pollen on our half → shoot from `Auto.TIP_SHOT_*`, repeated) → park.
+`auto/AutoSequencer` is the state machine (unit-tested); a time guard parks `Auto.PARK_RESERVE_SEC`
+before the end. No shoot-on-the-move: every shot is standing still, turret aimed at our up CELL
+(`ShotSolver`), flywheel + hood from `Auto.SHOT_TABLE` (placeholders until the shooter is tuned).
+`RobotShooter` drives the shooter team's motors directly because `Sotm` is a stub and their PIDF
+gains are 0. Needs the Pedro follower (`RobotHooks`). Other robots are not obstacles yet.
+
 ## Integration points owned by others
 
 - `opmodes/RobotHooks.createFollower` — drivetrain team's Pedro 3 Follower.

@@ -84,17 +84,17 @@ public class Tests extends Procedure {
                 break;
             case LINE:
                 if (!algorithm)
-                    throw new IllegalArgumentException("Algorithm is required for Hold Test.");
+                    throw new IllegalArgumentException("Algorithm is required for Line Test.");
                 completed = runOpMode(new TestsLine(followerFunction, distance.get()));
                 break;
             case CURVED:
                 if (!algorithm)
-                    throw new IllegalArgumentException("Algorithm is required for Hold Test.");
+                    throw new IllegalArgumentException("Algorithm is required for Curve Test.");
                 completed = runOpMode(new TestsCurve(followerFunction, distance.get()));
                 break;
             case INTERPOLATION_CURVED:
                 if (!algorithm)
-                    throw new IllegalArgumentException("Algorithm is required for Hold Test.");
+                    throw new IllegalArgumentException("Algorithm is required for Interpolation Curve Test.");
                 completed = runOpMode(new TestsInterpolation(followerFunction, distance.get()));
                 break;
             case LOCALIZATION:

@@ -223,6 +223,18 @@ public class Shooter {
         applyHood(ShooterConfig.failsafeHoodAngle);
     }
 
+    /** Moves the hood to this angle, clamped to the calibrated travel. Works in every state. */
+    public void setHoodAngle(double hoodDeg) {
+        double lo = Math.min(ShooterConfig.hoodLowerAngle, ShooterConfig.hoodUpperAngle);
+        double hi = Math.max(ShooterConfig.hoodLowerAngle, ShooterConfig.hoodUpperAngle);
+        applyHood(Math.max(lo, Math.min(hi, hoodDeg)));
+    }
+
+    /** The hood angle last written, in degrees (NaN before the first write). */
+    public double getHoodAngle() {
+        return lastHoodAngle;
+    }
+
     private void applyHood(double hoodDeg) {
         if (!available || Math.abs(hoodDeg - lastHoodAngle) < 1e-6) {
             return;

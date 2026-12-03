@@ -57,6 +57,8 @@ public class ShooterConfig {
     public static double hoodLowerPos = 0.0;
     public static double hoodUpperAngle = 25.0;
     public static double hoodUpperPos = 1.0;
+    /** TeleOp: how far one D-pad up/down press moves the hood, in degrees. */
+    public static double teleopHoodStepDeg = 2.0;
 
     // ---- presets ----
     /** Straight-ahead shot used when no ballistics solution is available. */

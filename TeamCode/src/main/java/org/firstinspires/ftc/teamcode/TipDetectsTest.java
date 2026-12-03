@@ -8,15 +8,14 @@ public class TipDetectsTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        // Instantiate the updated class with the active alliance
-        TipDetects vision = new TipDetects(hardwareMap, "limelight", Alliance.RED);
+        Alliance alliance = Alliance.RED;
 
         // Choose the alliance during init; the last bumper pressed wins.
         while (opModeInInit()) {
             if (gamepad1.left_bumper) {
-                alliance = TipDetects.Alliance.RED;
+                alliance = Alliance.RED;
             } else if (gamepad1.right_bumper) {
-                alliance = TipDetects.Alliance.BLUE;
+                alliance = Alliance.BLUE;
             }
 
             telemetry.addLine("Left bumper = RED, right bumper = BLUE");
@@ -40,9 +39,6 @@ public class TipDetectsTest extends LinearOpMode {
             telemetry.addData("Seen Tags", vision.getDetectedClusterTags());
             telemetry.addData("Watchdog Time (s)", "%.2f", vision.getWatchdogTime());
             telemetry.addData("Camera Connected", vision.isCameraConnected());
-            telemetry.addData("Result Fresh", vision.isResultFresh());
-            telemetry.addData("Result Age (ms)", vision.getResultAgeMs());
-
             telemetry.update();
         }
 

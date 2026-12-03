@@ -62,6 +62,12 @@ public class AutoTuner extends LinearOpMode {
     private static final double SETTLED_ERROR_DEG = 3.0;
     private static final double ROLLER_MOTION_TICKS_PER_SEC = 20.0;
 
+    // Shooter phase 8
+    private static final double FLYWHEEL_MIN_USABLE_VELOCITY = 100.0;
+    private static final double FLYWHEEL_SETTLE_SECONDS = 2.0;
+    private static final double TURRET_MOTION_TICKS = 10.0;
+    private static final double[] FLYWHEEL_KP_CANDIDATES = {0.0001, 0.0003, 0.0006, 0.0010};
+
     /** Score is the mean error over this trailing window, not one instantaneous sample. */
     private static final long SCORE_WINDOW_NS = 500_000_000L;
     /** A candidate must beat the incumbent by this much, or the two are treated as a tie. */
@@ -82,8 +88,13 @@ public class AutoTuner extends LinearOpMode {
 
     private boolean driveReady = false;
     private boolean intakeReady = false;
+    private boolean shooterReady = false;
     private String driveError = "";
     private String intakeError = "";
+    private String shooterError = "";
+    private Shooter shooter;
+    private String shooterNote = "not run";
+    private double shooterMaxVelocity = -1;
 
     private boolean odometryOk = false;
     private String odometryNote = "not checked";
@@ -213,6 +224,19 @@ public class AutoTuner extends LinearOpMode {
             intakeError = e.getClass().getSimpleName() + ": " + e.getMessage();
         }
 
+        try {
+            shooter = new Shooter(hardwareMap);
+            if (shooter.isAvailable()) {
+                shooter.beginTest();
+                shooter.stopMotors();
+                shooterReady = true;
+            } else {
+                shooterError = shooter.getFault();
+            }
+        } catch (RuntimeException e) {
+            shooterError = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+
         waitForStart();
         if (!opModeIsActive()) {
             return;
@@ -238,7 +262,8 @@ public class AutoTuner extends LinearOpMode {
                 "TUNED HERE: joystick deadbands, minHoldPower,",
                 "kpTranslational, kpHeading, hold deadbands,",
                 "beam polarity, roller directions, roller floor,",
-                "pod directions.",
+                "pod directions, flywheel gains, turret direction",
+                "and turret friction floor.",
                 "",
                 "NOT TUNED (set these by hand): maxHoldPower,",
                 "intakePower, fullPower, reversePower, ejectPower,",
@@ -312,6 +337,27 @@ public class AutoTuner extends LinearOpMode {
             }
             tuneIntake();
         }
+
+        if (shooterReady) {
+            if (!pressAToContinue("PHASE 8: SHOOTER",
+                    "The flywheel will run up to FULL power.",
+                    "Keep hands and loose balls clear of the launcher.",
+                    "It then finds the flywheel gain and the turret's",
+                    "direction and friction floor. No shots are fired.")) {
+                return;
+            }
+            tuneShooter();
+        }
+
+        // Persist what was measured, so the next match runs on it without another tuning pass.
+        // The drive is only saved when its phases actually ran: an aborted tune must not write
+        // half-swept gains.
+        if (driveReady && odometryOk) {
+            driveTrain.saveTuning();
+        }
+        if (intakeReady) {
+            intake.saveSettings();
+        }
     }
 
     private void parkRobot() {
@@ -322,6 +368,11 @@ public class AutoTuner extends LinearOpMode {
         if (intakeReady) {
             intake.stopMotors();
             intake.stop();
+        }
+        if (shooterReady) {
+            shooter.endTest();
+            shooter.setState(Shooter.State.OFF);
+            shooter.stopMotors();
         }
     }
 
@@ -839,11 +890,166 @@ public class AutoTuner extends LinearOpMode {
     }
 
     // =================================================================
+    // PHASE 8 - shooter: flywheel feedforward, flywheel gain, turret
+    // =================================================================
+    private void tuneShooter() {
+        shooter.beginTest();
+        shooter.setState(Shooter.State.OFF);
+
+        // 1. Free speed at full power.
+        render("PHASE 8: SHOOTER",
+                "Spinning the flywheel up to full power.",
+                "Keep clear of the launcher.");
+
+        shooter.setTestFlywheelPower(1.0);
+        double maxVelocity = 0;
+        ElapsedTime spinTimer = new ElapsedTime();
+        while (opModeIsActive() && spinTimer.seconds() < 1.5) {
+            maxVelocity = Math.max(maxVelocity, Math.abs(shooter.getFlywheelVelocity()));
+            idle();
+        }
+        shooter.setTestFlywheelPower(0);
+        waitSeconds(0.3);
+
+        if (maxVelocity < FLYWHEEL_MIN_USABLE_VELOCITY) {
+            shooterNote = String.format(
+                    "flywheel did not spin (%.0f ticks/s) - gains left alone", maxVelocity);
+            String turretNote = tuneTurret();
+            if (!turretNote.isEmpty()) {
+                shooterNote = shooterNote + "; " + turretNote;
+            }
+            shooter.saveSettings();
+            return;
+        }
+        shooterMaxVelocity = maxVelocity;
+
+        // 2. Feedforward: at full power the wheel held maxVelocity, so the power that holds a
+        //    speed is 1/maxVelocity of it. The motors are close enough to linear for that to be a
+        //    usable starting point, and the sweep below trims the error it leaves.
+        ShooterConfig.flywheelKv = clamp(1.0 / maxVelocity, 1e-5, 0.0500);
+
+        // 3. Proportional gain at 60% of the measured top speed, scored on resting error.
+        double target = maxVelocity * 0.6;
+        double bestKp = ShooterConfig.flywheelKp;
+        double bestScore = Double.MAX_VALUE;
+
+        for (double candidate : FLYWHEEL_KP_CANDIDATES) {
+            if (!opModeIsActive()) {
+                ShooterConfig.flywheelKp = bestKp;
+                return;
+            }
+
+            ShooterConfig.flywheelKp = candidate;
+            double[] result = runFlywheelTrial(target);
+            double score = result[0] + result[1];
+
+            if (score < bestScore) {
+                bestScore = score;
+                bestKp = candidate;
+            }
+
+            render("PHASE 8: SHOOTER",
+                    String.format("target %.0f ticks/s", target),
+                    String.format("candidate kP %.4f", candidate),
+                    String.format("rest error %.0f ticks/s", result[0]),
+                    String.format("peak overshoot %.0f ticks/s", result[1]),
+                    "",
+                    String.format("best so far %.4f", bestKp));
+        }
+
+        ShooterConfig.flywheelKp = bestKp;
+        String turretNote = tuneTurret();
+        shooter.saveSettings();
+
+        shooterNote = String.format("max %.0f ticks/s, kV %.5f, kP %.4f; turret %s, min %.2f",
+                shooterMaxVelocity, ShooterConfig.flywheelKv, ShooterConfig.flywheelKp,
+                ShooterConfig.turretReversed ? "reversed" : "forward",
+                ShooterConfig.turretMinPower);
+        if (!turretNote.isEmpty()) {
+            // Never lose the failure message to the success summary.
+            shooterNote = shooterNote + "; " + turretNote;
+        }
+
+        render("PHASE 8: SHOOTER",
+                String.format("flywheel max %.0f ticks/s", shooterMaxVelocity),
+                String.format("kV %.5f, kP %.4f",
+                        ShooterConfig.flywheelKv, ShooterConfig.flywheelKp),
+                String.format("turret %s, min power %.2f",
+                        ShooterConfig.turretReversed ? "reversed" : "forward",
+                        ShooterConfig.turretMinPower));
+        waitSeconds(1.2);
+    }
+
+    /** Holds a flywheel speed with the live gains. Returns {resting error, peak overshoot}. */
+    private double[] runFlywheelTrial(double targetVelocity) {
+        shooter.setTestVelocity(targetVelocity);
+
+        double peak = 0;
+        double finalError = Double.MAX_VALUE;
+        ElapsedTime timer = new ElapsedTime();
+        while (opModeIsActive() && timer.seconds() < FLYWHEEL_SETTLE_SECONDS) {
+            shooter.testStep();
+            double velocity = Math.abs(shooter.getFlywheelVelocity());
+            peak = Math.max(peak, velocity);
+            finalError = Math.abs(targetVelocity - velocity);
+            idle();
+        }
+        shooter.setTestFlywheelPower(0);
+        waitSeconds(0.3);
+        return new double[]{finalError, Math.max(0, peak - targetVelocity)};
+    }
+
+    /** Runs the turret one way to learn its direction, then finds the power that moves it. */
+    /** @return an empty string when the turret was measured, or why it was not. */
+    private String tuneTurret() {
+        if (!opModeIsActive()) {
+            return "stopped before the turret test";
+        }
+        if (!shooter.hasTurret()) {
+            return "no turret encoder/servos - turret values left alone";
+        }
+        shooter.setState(Shooter.State.OFF);
+
+        double start = shooter.getTurretPositionTicks();
+        shooter.setTestTurretPower(0.6);
+        waitSeconds(0.6);
+        shooter.setTestTurretPower(0);
+        waitSeconds(0.2);
+        double moved = shooter.getTurretPositionTicks() - start;
+
+        if (Math.abs(moved) < TURRET_MOTION_TICKS) {
+            return "turret did not move (check its encoder and servos)";
+        }
+
+        // Positive turret power must increase the encoder, otherwise the servos are reversed.
+        ShooterConfig.turretReversed = moved < 0;
+
+        for (double power = 0.10; power <= 0.601; power += 0.10) {
+            if (!opModeIsActive()) {
+                return "stopped before the turret floor was found";
+            }
+
+            double before = shooter.getTurretPositionTicks();
+            shooter.setTestTurretPower(power);
+            waitSeconds(0.5);
+            shooter.setTestTurretPower(0);
+            waitSeconds(0.1);
+
+            if (Math.abs(shooter.getTurretPositionTicks() - before) >= TURRET_MOTION_TICKS) {
+                ShooterConfig.turretMinPower = power;
+                return "";
+            }
+        }
+        ShooterConfig.turretMinPower = 0.0;
+        return "turret never moved inside 0.6 power - floor set to 0";
+    }
+
+    // =================================================================
     // SUMMARY
     // =================================================================
     private void showSummaryUntilStopped() {
         while (opModeIsActive()) {
-            telemetry.addLine("=== RESULTS: copy into the code ===");
+            telemetry.addLine("=== RESULTS (saved on the Control Hub) ===");
             telemetry.addLine("");
 
             if (driveReady) {
@@ -886,6 +1092,26 @@ public class AutoTuner extends LinearOpMode {
                 telemetry.addLine("ejectTimeSeconds.");
             } else {
                 telemetry.addLine("Intake unavailable: " + intakeError);
+            }
+
+            if (shooterReady) {
+                telemetry.addLine("");
+                telemetry.addLine("ShooterConfig (saved on the hub):");
+                telemetry.addData("flywheelKv", "%.5f", ShooterConfig.flywheelKv);
+                telemetry.addData("flywheelKp", "%.4f", ShooterConfig.flywheelKp);
+                telemetry.addData("turretReversed", "%b", ShooterConfig.turretReversed);
+                telemetry.addData("turretMinPower", "%.2f", ShooterConfig.turretMinPower);
+                telemetry.addLine("shooter note: " + shooterNote);
+                telemetry.addLine("Still yours to set: the FLOWER/FAILSAFE presets,");
+                telemetry.addLine("hood angle -> position, turretWrapTicks,");
+                telemetry.addLine("turretRadiansToTicks, turretMaxPower,");
+                telemetry.addLine("flywheelKi/Kd/Ks and flywheelMaxVelocity.");
+                telemetry.addLine("After measuring turretRadiansToTicks, set");
+                telemetry.addLine("turretCalibrated = true: until then the turret is parked");
+                telemetry.addLine("and only the presets can shoot.");
+            } else if (shooter != null) {
+                telemetry.addLine("");
+                telemetry.addLine("Shooter unavailable: " + shooterError);
             }
 
             telemetry.addLine("");

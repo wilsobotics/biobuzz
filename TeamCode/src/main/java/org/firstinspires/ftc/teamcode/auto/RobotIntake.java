@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto;
 
 import org.firstinspires.ftc.teamcode.Intake;
+import org.firstinspires.ftc.teamcode.IntakeConfig;
 
 /** The auto's view of the intake team's {@link Intake}. The OpMode still calls intake.periodic(). */
 public final class RobotIntake implements AutoParts.Intake {
@@ -30,5 +31,5 @@ public final class RobotIntake implements AutoParts.Intake {
 
     @Override public void shoot() { in.shoot(); }
     @Override public int ballCount() { return Math.max(0, in.getBallCount()); }
-    @Override public int capacity() { return Math.max(1, in.getSettings().maxBalls); }
+    @Override public int capacity() { return Math.max(1, IntakeConfig.maxBalls); }
 }

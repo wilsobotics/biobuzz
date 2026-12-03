@@ -62,7 +62,14 @@ public final class CameraSubsystem implements Subsystem {
 
     @Override
     public void initialize() {
-        HardwareMap hw = ActiveOpMode.hardwareMap();
+        initialize(ActiveOpMode.hardwareMap());
+    }
+
+    /**
+     * Brings the camera up from an explicit HardwareMap, for OpModes that are not NextFTC
+     * subsystems (the match TeleOp is a plain LinearOpMode and owns this class directly).
+     */
+    public void initialize(HardwareMap hw) {
         limelight = hw.get(Limelight3A.class, PerceptionConfig.LIMELIGHT_NAME);
         tilt = PerceptionConfig.TILT_SERVO_NAME.isEmpty()
                 ? null : hw.get(Servo.class, PerceptionConfig.TILT_SERVO_NAME);

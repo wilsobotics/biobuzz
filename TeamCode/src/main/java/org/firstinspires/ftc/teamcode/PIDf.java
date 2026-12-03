@@ -1,53 +1,96 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.qualcomm.robotcore.util.ElapsedTime;
-
+/**
+ * PID + velocity feedforward.
+ *
+ * Two things the merged version got wrong, both of which made a tuned flywheel worse than an
+ * untuned one:
+ * <ul>
+ *   <li>{@link #output} passed the <em>measured</em> state into the feedforward, so kV pushed in the
+ *       wrong direction. Feedforward belongs on the target.</li>
+ *   <li>The derivative divided by the elapsed time unconditionally; two calls in the same
+ *       millisecond produced a division by zero and a NaN output.</li>
+ * </ul>
+ * Gains are settable so the dashboard and the AutoTuner can change them without constructing a new
+ * controller, and the integral is reset whenever the target changes so a stale windup from one
+ * target does not kick the next one.
+ */
 public class PIDf {
-    ElapsedTime time = new ElapsedTime();
-    public double previous_time, previous_error, i, max_i;
-    double kP, kI, kD, kV, kA, kS, kG;
+    private double kP, kI, kD, kV, kA, kS;
+    private double maxI = 0;
 
-    public PIDf(double P, double I, double D, double V, double A, double S) {
-        kP = P;
-        kI = I;
-        kD = D;
-        kV = V;
-        kA = A;
-        kS = S;
-        time.reset();
-        previous_time = time.time();
-        i = 0;
-        max_i = 0;
+    private double integral;
+    private double previousError;
+    private double previousTime = -1;
+    private double previousTarget = Double.NaN;
+
+    public PIDf() {
+        this(0, 0, 0, 0, 0, 0);
     }
 
+    public PIDf(double p, double i, double d, double v, double a, double s) {
+        setGains(p, i, d, v, a, s);
+    }
 
+    public void setGains(double p, double i, double d, double v, double a, double s) {
+        kP = p;
+        kI = i;
+        kD = d;
+        kV = v;
+        kA = a;
+        kS = s;
+    }
 
-    public Double PID(Double current_state, Double desired_state) {
-        double current_time = time.time();
-        double current_error = desired_state - current_state;
+    /** Clamps |integral|. Zero disables integration entirely (the safe default). */
+    public void setMaxI(double max) {
+        maxI = Math.abs(max);
+    }
 
-        double p = kP * current_error;
+    public void reset() {
+        integral = 0;
+        previousError = 0;
+        previousTime = -1;
+        previousTarget = Double.NaN;
+    }
 
-        i += kI * (current_error * (current_time - previous_time));
+    /** PID + feedforward for a state that should reach {@code target}. */
+    public double output(double current, double target) {
+        long nowNs = System.nanoTime();
+        double now = nowNs / 1e9;
 
-        if (i > max_i) {
-            i = max_i;
+        if (Double.isNaN(previousTarget) || Math.abs(target - previousTarget) > 1e-9) {
+            integral = 0;                 // new target: no windup carried over
+            previousError = target - current;
+            previousTarget = target;
         }
-        if (i <-max_i) {
-            i = -max_i;
+
+        double dt = previousTime < 0 ? 0 : now - previousTime;
+        if (dt <= 1e-6) {
+            dt = 0;                       // same millisecond: no derivative, no integration
         }
 
-        double d = kD * (current_error - previous_error) / (current_time - previous_time);
-        previous_error = current_error;
-        previous_time = current_time;
-        return p + i + d;
+        double error = target - current;
+        double p = kP * error;
+
+        if (dt > 0 && maxI > 0) {
+            integral += kI * error * dt;
+            integral = Math.max(-maxI, Math.min(maxI, integral));
+        }
+
+        double d = dt > 0 ? kD * (error - previousError) / dt : 0;
+
+        previousError = error;
+        previousTime = now;
+
+        return p + integral + d + feedforward(target);
     }
 
-    public Double FF(Double desired_velocity, Double desired_acceleration) {
-        return kV*desired_velocity + kA*desired_acceleration + kS;
+    /** kV * speed + kA * acceleration + kS. The loop targets a speed, so acceleration is 0. */
+    public double feedforward(double target) {
+        return kV * target + kS;
     }
 
-    public Double output(Double current_state, Double desired_state) {
-        return PID(current_state, desired_state) + FF(current_state, desired_state);
+    public double getIntegral() {
+        return integral;
     }
 }

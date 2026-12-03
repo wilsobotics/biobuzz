@@ -48,8 +48,25 @@ public final class ShotSolver {
         double dy = goal.y() - robot.y();
         double dist = Math.hypot(dx, dy);
         double yaw = Angles.wrap(Math.atan2(dy, dx) - robot.heading());
-        double[] row = lookup(parseTable(AutoConfig.SHOT_TABLE), dist);
+        double[] row = lookup(table(), dist);
         return new Shot(yaw, dist, row[0], row[1]);
+    }
+
+    private static String tableSource;
+    private static List<double[]> tableCache = new ArrayList<double[]>();
+
+    /**
+     * The parsed shot table, re-parsed only when the dashboard edits SHOT_TABLE. solve() runs every
+     * loop while the driver holds R2, so splitting and sorting the string there is 50 allocations a
+     * second for a value that changes about once a session.
+     */
+    private static List<double[]> table() {
+        String source = AutoConfig.SHOT_TABLE;
+        if (!source.equals(tableSource)) {
+            tableSource = source;
+            tableCache = parseTable(source);
+        }
+        return tableCache;
     }
 
     /** {flywheel, hood} at this distance: linear between rows, clamped at the ends. */

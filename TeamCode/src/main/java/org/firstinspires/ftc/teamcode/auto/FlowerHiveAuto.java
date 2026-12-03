@@ -73,6 +73,7 @@ public final class FlowerHiveAuto extends NextFTCOpMode {
         lastUp = gamepad1.dpad_up;
         follower.update();
         camera.recordPose(System.currentTimeMillis(), follower.pose());
+        shooter.tick(follower.pose().heading());
         telemetry.addData("Alliance (dpad up)", alliance);
         telemetry.addData("Put the robot at", fmt(AutoRoute.start(alliance)));
         telemetry.addData("Pose", fmt(follower.pose()));
@@ -108,6 +109,8 @@ public final class FlowerHiveAuto extends NextFTCOpMode {
         long now = System.currentTimeMillis();
         follower.update();
         camera.recordPose(now, follower.pose());
+        // Run the shooter before the sequencer, so ready() this loop reflects this loop's aim.
+        shooter.tick(follower.pose().heading());
         auto.update(now);
         intakeHw.periodic();
 

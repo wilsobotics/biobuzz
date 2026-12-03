@@ -80,14 +80,28 @@ public final class AutoSequencer {
                     arrived(nowMs);
                 }
                 break;
-            case SPINUP:
-                if (shooter.ready() || inPhase >= AutoConfig.SPINUP_TIMEOUT_MS) {
-                    note(nowMs, shooter.ready() ? "fire" : "fire (spin-up timeout)");
-                    intake.shoot();
-                    shots++;
-                    enter(Phase.FEED, nowMs);
+            case SPINUP: {
+                boolean ready = shooter.ready();
+                boolean timedOut = inPhase >= AutoConfig.SPINUP_TIMEOUT_MS;
+                if (!ready && !timedOut) {
+                    break;
                 }
+                // The timeout exists for a lagging reading, not for a wheel that never turned:
+                // feeding a dead flywheel throws the hopper on the floor.
+                double velocity = Math.abs(shooter.flywheelVelocity());
+                if (!ready && !Double.isNaN(velocity)
+                        && velocity < AutoConfig.SPINUP_MIN_TICKS_PER_SEC) {
+                    note(nowMs, String.format(
+                            "spin-up timeout with the wheel at %.0f ticks/s: shot skipped", velocity));
+                    nextStep(nowMs);
+                    break;
+                }
+                note(nowMs, ready ? "fire" : "fire (spin-up timeout)");
+                intake.shoot();
+                shots++;
+                enter(Phase.FEED, nowMs);
                 break;
+            }
             case FEED:
                 if (inPhase >= AutoConfig.FEED_MS) {
                     intake.stop();
@@ -162,6 +176,12 @@ public final class AutoSequencer {
     }
 
     private void startShot(boolean thenIntake, long nowMs) {
+        // A robot without a shooter must not feed its hopper into a stopped wheel.
+        if (!shooter.available()) {
+            note(nowMs, "no shooter: skipping the shot");
+            nextStep(nowMs);
+            return;
+        }
         // Tip game: nothing in the intake means nothing to shoot. Route shots always fire (the
         // preload is not counted by the beam break).
         if (leg == tipShot && intake.ballCount() == 0) {

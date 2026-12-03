@@ -1,81 +1,90 @@
 package org.firstinspires.ftc.teamcode.auto;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.Shooter;
-import org.firstinspires.ftc.teamcode.perception.PerceptionConfig;
+import org.firstinspires.ftc.teamcode.perception.Angles;
 
 /**
- * The auto's shooter adapter over the shooter team's {@link Shooter} hardware. Their
- * {@code loopShooter} aims through {@code Sotm}, which is still a stub, and their PIDF gains are 0,
- * so this drives the same motors directly: the motors' built-in velocity control for the flywheel,
- * a P loop on the turret encoder, and their hood mapping. Swap in their loop once it is tuned.
+ * The auto's adapter over the shooter team's {@link Shooter}.
+ *
+ * The auto plans shots in the robot frame ({@link ShotSolver} gives a turret yaw relative to the
+ * robot's front), while the turret holds a field angle. {@link #tick} is where the two meet: the
+ * OpMode hands it the current heading every loop, exactly like the TeleOp does, so the turret
+ * tracks the goal while the robot settles and the camera gate keeps working when it does not.
+ *
+ * The hardware access, gains and failure handling all live in {@link Shooter}; this class only
+ * translates a {@link ShotSolver.Shot} into an aim.
  */
 public final class RobotShooter implements AutoParts.Shooter {
-    private final Shooter s;
-    private double targetTicks;
-    private double targetVelocity;
+    private final Shooter shooter;
 
-    public RobotShooter(HardwareMap hw) {
-        s = new Shooter(hw, true);   // auto starts with the turret straight: zero its encoder
-        // STOP_AND_RESET_ENCODER holds the count at 0 until the mode changes.
-        s.turretEncoder.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+    private double aimYawRelative;
+    private double aimVelocity;
+    private double aimHoodDeg;
+    private boolean aiming;
+
+    public RobotShooter(HardwareMap hardwareMap) {
+        // The auto starts with the turret straight ahead, so its encoder starts at zero.
+        shooter = new Shooter(hardwareMap, true);
+    }
+
+    @Override
+    public boolean available() {
+        return shooter.isAvailable();
     }
 
     @Override
     public void aim(ShotSolver.Shot shot) {
-        setTurret(shot.turretYawRad);
-        setFlywheel(shot.flywheelTicksPerSec);
-        s.hoodServo.setPosition(clamp01(s.hood_angle_to_pos(shot.hoodDeg)));
+        aimYawRelative = shot.turretYawRad;
+        aimVelocity = shot.flywheelTicksPerSec;
+        aimHoodDeg = shot.hoodDeg;
+        aiming = true;
     }
 
     @Override
     public boolean ready() {
-        double v = s.flywheelMotor.getVelocity();
-        double tolTicks = Math.toRadians(AutoConfig.TURRET_TOL_DEG) * AutoConfig.TURRET_TICKS_PER_RAD;
-        return targetVelocity > 0
-                && Math.abs(v - targetVelocity) <= AutoConfig.FLYWHEEL_TOL_TICKS_PER_SEC
-                && Math.abs(turretTicks() - targetTicks) <= tolTicks;
+        return shooter.isAvailable() && shooter.ready();
+    }
+
+    @Override
+    public double flywheelVelocity() {
+        return shooter.isAvailable() ? shooter.getFlywheelVelocity() : 0;
     }
 
     @Override
     public void idle() {
-        setTurret(Math.toRadians(PerceptionConfig.TURRET_BALL_YAW_DEG));
-        setFlywheel(AutoConfig.IDLE_FLYWHEEL_TICKS_PER_SEC);
+        aiming = false;
     }
 
     @Override
     public boolean atBallYaw() {
-        double want = Math.toRadians(PerceptionConfig.TURRET_BALL_YAW_DEG) * AutoConfig.TURRET_TICKS_PER_RAD;
-        double tol = Math.toRadians(AutoConfig.TURRET_TOL_DEG) * AutoConfig.TURRET_TICKS_PER_RAD;
-        return Math.abs(turretTicks() - want) <= tol;
+        // A turret that cannot move is wherever it was left, so the camera angle is assumed: that
+        // keeps ball tracking alive on a robot whose shooter is not configured yet.
+        return !shooter.isAvailable() || shooter.atBallYaw();
+    }
+
+    /**
+     * Runs the shooter for this loop. Call every loop with the current robot heading, before the
+     * sequencer reads {@link #ready()}.
+     */
+    public void tick(double robotHeadingRad) {
+        if (!shooter.isAvailable()) {
+            return;
+        }
+        if (aiming) {
+            shooter.aimFieldYaw(Angles.wrap(robotHeadingRad + aimYawRelative), aimVelocity,
+                    aimHoodDeg);
+        } else {
+            // Not shooting: park the turret where the ball camera can see the floor.
+            shooter.setState(Shooter.State.OFF);
+        }
+        shooter.loopShooter(robotHeadingRad);
     }
 
     public void stop() {
-        s.setFlywheelPower(0.0);
-        s.setTurretPower(0.0);
-    }
-
-    private void setTurret(double yawRad) {
-        double lim = AutoConfig.TURRET_LIMIT_TICKS;
-        targetTicks = Math.max(-lim, Math.min(lim, yawRad * AutoConfig.TURRET_TICKS_PER_RAD));
-        double p = AutoConfig.TURRET_KP * (targetTicks - turretTicks());
-        double max = AutoConfig.TURRET_MAX_POWER;
-        s.setTurretPower(Math.max(-max, Math.min(max, p)));
-    }
-
-    private void setFlywheel(double ticksPerSec) {
-        targetVelocity = ticksPerSec;
-        s.flywheelMotor.setVelocity(ticksPerSec);
-        s.flywheelMotor2.setVelocity(ticksPerSec);
-    }
-
-    private double turretTicks() {
-        return s.turretEncoder.getCurrentPosition();
-    }
-
-    private static double clamp01(double v) {
-        return Math.max(0, Math.min(1, v));
+        shooter.endTest();
+        shooter.setState(Shooter.State.OFF);
+        shooter.stopMotors();
     }
 }

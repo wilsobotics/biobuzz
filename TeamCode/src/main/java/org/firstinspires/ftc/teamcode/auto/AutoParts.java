@@ -9,6 +9,19 @@ public final class AutoParts {
 
     /** Flywheel, turret and hood. */
     public interface Shooter {
+        /**
+         * False when the mechanism is not on the robot. The sequencer then skips shots instead of
+         * feeding a stopped flywheel. Defaults to true so existing fakes stay valid.
+         */
+        default boolean available() {
+            return true;
+        }
+
+        /** Flywheel speed, ticks/s, or NaN when the mechanism cannot report it. */
+        default double flywheelVelocity() {
+            return Double.NaN;
+        }
+
         /** Spin up and aim at this shot. Called every loop while shooting. */
         void aim(ShotSolver.Shot shot);
 

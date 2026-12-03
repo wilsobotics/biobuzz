@@ -28,26 +28,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * round, every direction flips together, so fix it in one place only.
  */
 public class TeleOpDriver {
-    /**
-     * Every knob the AutoTuner adjusts, with the values the robot ships with. The defaults are
-     * starting guesses, not measured numbers - AutoTuner writes the measured values into the
-     * live instance (getTuning()), and these literals are what a fresh run falls back to.
-     */
-    public static class Tuning {
-        public double kpTranslational = 0.0035;                  // power per mm of position error
-        public double kpHeading = 1.25;                          // power per radian of heading error
-        public double maxHoldPower = 0.60;                       // ceiling on any one wheel while holding
-        public double minHoldPower = 0.06;                       // friction floor; set 0 to disable
-        public double holdPositionDeadbandMm = 8.0;
-        public double holdHeadingDeadbandRad = Math.toRadians(1.5);
-        public double joystickEngageDeadband = 0.08;             // stick must pass this to count as input
-        public double joystickReleaseDeadband = 0.04;            // and drop below this to let go
-    }
-
     private final HardwareMap hardwareMap;
     private final Telemetry telemetry;
     private final Gamepad gamepad;
-    private final Tuning tuning;
 
     private final Localization localization;
     private DcMotor frontLeft;
@@ -88,14 +71,9 @@ public class TeleOpDriver {
     private double startHeadingRad = 0;
 
     public TeleOpDriver(HardwareMap hardwareMap, Telemetry telemetry, Gamepad gamepad) {
-        this(hardwareMap, telemetry, gamepad, new Tuning());
-    }
-
-    public TeleOpDriver(HardwareMap hardwareMap, Telemetry telemetry, Gamepad gamepad, Tuning tuning) {
         this.hardwareMap = hardwareMap;
         this.telemetry = telemetry;
         this.gamepad = gamepad;
-        this.tuning = tuning;
         this.localization = new Localization(hardwareMap, telemetry);
     }
 
@@ -125,13 +103,12 @@ public class TeleOpDriver {
         frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         // The Pinpoint, pod offsets and pod directions live in Localization; the field frame and
-        // the per-alliance start tiles live in FieldMap. Saved tuning wins over the literals.
-        tuningLoaded = TuneStore.loadTuning(hardwareMap.appContext, tuning);
+        // the per-alliance start tiles live in FieldMap. Saved tuning wins over the literals, and
+        // it is loaded into DriveConfig - the same fields the tuner and the dashboard write - so
+        // there is exactly one copy of every gain.
+        tuningLoaded = TuneStore.loadDrive(hardwareMap.appContext);
+        localization.setPodDirections(DriveConfig.xPodForward, DriveConfig.yPodForward);
         localization.initialise(startPose, telemetryEnabled);
-    }
-
-    public Tuning getTuning() {
-        return tuning;
     }
 
     public void setTelemetryEnabled(boolean enabled) {
@@ -243,11 +220,11 @@ public class TeleOpDriver {
         return localization;
     }
 
-    /** Persists the live Tuning and the learned pod directions to the Control Hub. */
+    /** Persists the live gains and the learned pod directions to the Control Hub. */
     public boolean saveTuning() {
-        boolean saved = TuneStore.saveTuning(hardwareMap.appContext, tuning);
-        saved &= localization.saveConfig();
-        return saved;
+        DriveConfig.xPodForward = localization.isXPodForward();
+        DriveConfig.yPodForward = localization.isYPodForward();
+        return TuneStore.saveDrive(hardwareMap.appContext);
     }
 
     /** True if initialiseDriver() loaded saved tuning instead of the compiled defaults. */
@@ -304,8 +281,8 @@ public class TeleOpDriver {
      * the stick is back below the release threshold.
      */
     private boolean updateInputLatch(boolean active, double magnitude) {
-        if (magnitude > tuning.joystickEngageDeadband) return true;
-        if (magnitude < tuning.joystickReleaseDeadband) return false;
+        if (magnitude > DriveConfig.joystickEngageDeadband) return true;
+        if (magnitude < DriveConfig.joystickReleaseDeadband) return false;
         return active;
     }
 
@@ -315,21 +292,21 @@ public class TeleOpDriver {
      */
     private double[] holdTranslation(double errorForward, double errorRight) {
         double translationMagnitude = Math.hypot(errorForward, errorRight);
-        if (translationMagnitude < tuning.holdPositionDeadbandMm) {
+        if (translationMagnitude < DriveConfig.holdPositionDeadbandMm) {
             return new double[]{0, 0};
         }
 
-        double forward = errorForward * tuning.kpTranslational;
-        double right = errorRight * tuning.kpTranslational;
+        double forward = errorForward * DriveConfig.kpTranslational;
+        double right = errorRight * DriveConfig.kpTranslational;
 
         double powerMagnitude = Math.hypot(forward, right);
         if (powerMagnitude <= 0) {
             return new double[]{0, 0};
         }
-        if (powerMagnitude < tuning.minHoldPower) {
+        if (powerMagnitude < DriveConfig.minHoldPower) {
             // A P-only output smaller than this just hums against static friction and the robot
             // parks short of the target, so lift the vector to the floor.
-            double scale = tuning.minHoldPower / powerMagnitude;
+            double scale = DriveConfig.minHoldPower / powerMagnitude;
             forward *= scale;
             right *= scale;
         }
@@ -338,11 +315,11 @@ public class TeleOpDriver {
 
     /** Heading hold correction for a CCW-positive heading error. */
     private double holdHeading(double deltaHeading) {
-        if (Math.abs(deltaHeading) < tuning.holdHeadingDeadbandRad) {
+        if (Math.abs(deltaHeading) < DriveConfig.holdHeadingDeadbandRad) {
             return 0;
         }
         // The wheel mix treats +rotate as clockwise, so a positive (CCW) error needs negative power.
-        return clamp(-deltaHeading * tuning.kpHeading, tuning.maxHoldPower);
+        return clamp(-deltaHeading * DriveConfig.kpHeading, DriveConfig.maxHoldPower);
     }
 
     /** Wheel mix plus normalisation. Inputs are in the robot frame. */
@@ -431,8 +408,8 @@ public class TeleOpDriver {
             // wheel. Capping each axis separately would let a combined correction exceed the cap
             // and then be silently scaled down by the normaliser.
             double holdTotal = Math.abs(driveForward) + Math.abs(driveStrafe) + Math.abs(driveRotate);
-            if (holdTotal > tuning.maxHoldPower) {
-                double scale = tuning.maxHoldPower / holdTotal;
+            if (holdTotal > DriveConfig.maxHoldPower) {
+                double scale = DriveConfig.maxHoldPower / holdTotal;
                 driveForward *= scale;
                 driveStrafe *= scale;
                 driveRotate *= scale;

@@ -111,11 +111,14 @@ tip game (Weaver collect of pollen on our half → shoot from `Auto.TIP_SHOT_*`,
 before the end. No shoot-on-the-move: every shot is standing still, turret aimed at our up CELL
 (`ShotSolver`), flywheel + hood from `Auto.SHOT_TABLE` (placeholders until the shooter is tuned).
 `RobotShooter` drives the shooter team's motors directly because `Sotm` is a stub and their PIDF
-gains are 0. Needs the Pedro follower (`RobotHooks`). Other robots are not obstacles yet.
+gains are 0. The Pedro follower (`pedroPathing/Constants`) is untuned until the AutoTune procedures run.
+Other robots are not obstacles yet.
 
 ## Integration points owned by others
 
-- `opmodes/RobotHooks.createFollower` — drivetrain team's Pedro 3 Follower.
+- `opmodes/RobotHooks.createFollower` → `pedroPathing/Constants.create`: the Pedro 3 Follower (Pedro's
+  Mecanum + Pinpoint + Foresight). Tune with the "Tuning" procedures in `pedroPathing/Tuning` and paste
+  their printed configs into `Constants`.
 - `collect/IntakeStatus` — what collect reads (`ballCount`, `capacity`). `opmodes/RobotIntakeStatus` wraps the robot `Intake` (beam-break count, `maxBalls`); collect only reads it, so the OpMode runs the rollers and calls `intake.periodic()`. `CollectTest` uses it when `Collect.USE_ROBOT_INTAKE` is on.
 - `PerceptionConfig.GOAL_PIPELINE` / `BALL_PIPELINES` — agree numbering with Vatsal. Default ball pipeline is slot 3
   (the shipped Hive Vision SSD on the team Limelight); change it if the slot layout changes.

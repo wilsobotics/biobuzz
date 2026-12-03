@@ -62,12 +62,7 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     // Marrow (Weaver path generation)
     implementation 'com.skeletonarmyftc.marrow:core:1.2.5'
-    // FTC Dashboard (live tuning + field drawing). It depends on SDK 10,
-    // so the SDK group is excluded and our SDK 12 is used.
-    implementation('com.acmerobotics.dashboard:dashboard:0.6.0') {
-        exclude group: 'org.firstinspires.ftc'
-    }
-    // Laptop unit tests for the plain-Java perception/collect logic
-    testImplementation 'junit:junit:4.13.2'
-    implementation("com.acmerobotics.slothboard:dashboard:0.3.2+0.6.0")
+    // FTC Dashboard comes from Slothboard (above): the Sloth-compatible fork of Dashboard 0.6.0,
+    // same com.acmerobotics.dashboard classes. Adding the plain dashboard:0.6.0 as well duplicates
+    // every class and fails the app build (checkDebugDuplicateClasses).
 }

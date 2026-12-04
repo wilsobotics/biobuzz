@@ -85,8 +85,6 @@ public class Intake {
     public Intake(HardwareMap hardwareMap, Settings settings) {
         this.settings = settings;
         this.appContext = hardwareMap.appContext;
-        // Saved values from the last AutoTuner run, if there are any.
-        this.settingsLoaded = TuneStore.loadIntake(appContext, settings);
 
         lowerRoller = hardwareMap.get(DcMotorEx.class, LOWER_MOTOR_NAME);
         upperRoller = hardwareMap.get(DcMotorEx.class, UPPER_MOTOR_NAME);
@@ -107,10 +105,7 @@ public class Intake {
         return settings;
     }
 
-    /** Persists the direction / beam flags the AutoTuner can change. */
-    public boolean saveSettings() {
-        return TuneStore.saveIntake(appContext, settings);
-    }
+
 
     /** True if the constructor loaded saved settings instead of the compiled defaults. */
     public boolean isSettingsLoadedFromStore() {

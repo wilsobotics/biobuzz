@@ -60,7 +60,7 @@ public final class WeaverPlanTest extends NextFTCOpMode {
     @Override
     public void onInit() {
         if (PerceptionTestConfig.USE_PINPOINT) {
-            pinpoint = new PinpointPoseFeed(hardwareMap, telemetry);
+            pinpoint = new PinpointPoseFeed(hardwareMap);
             pinpoint.start(startPose());
         }
         seedDemo();

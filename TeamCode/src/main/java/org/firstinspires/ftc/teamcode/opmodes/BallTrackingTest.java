@@ -36,7 +36,7 @@ public final class BallTrackingTest extends NextFTCOpMode {
 
     @Override
     public void onInit() {
-        pose = new PinpointPoseFeed(hardwareMap, telemetry);
+        pose = new PinpointPoseFeed(hardwareMap);
         pose.start(new Pose(PerceptionTestConfig.START_X, PerceptionTestConfig.START_Y,
                 Math.toRadians(PerceptionTestConfig.START_HEADING_DEG)));
     }

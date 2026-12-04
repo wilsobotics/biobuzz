@@ -74,8 +74,8 @@ into `PerceptionConfig.java`), and logs everything to `FIRST/perception/prelim_*
 
 ## Robot test OpModes (no follower needed)
 
-Both take the pose from the team's Pinpoint (`opmodes/PinpointPoseFeed` → `Localization`, converted by
-`collect/TeamFieldFrame`), so you push the robot by hand. Put it at `PerceptionTests.START_*` (Pedro
+Both read the Pinpoint directly through the FTC SDK (`opmodes/PinpointPoseFeed`; name, pod offsets and
+directions in `PerceptionTests`, keep them equal to the drivetrain's), so you push the robot by hand. Put it at `PerceptionTests.START_*` (Pedro
 frame; default = the start of the red auto path) before init. Watch FTC Dashboard.
 
 - **Ball Tracking Test**: camera → ball map, drawn live with every ball's class, position, sigma and
@@ -86,8 +86,7 @@ frame; default = the start of the red auto path) before init. Watch FTC Dashboar
   `PerceptionTests.DEMO_BALLS`, or LIVE from the camera). `USE_PINPOINT` off = plan from the start pose.
 - **Collect Test** drives the plan; it needs the follower (`RobotHooks`).
 
-Frames: the team's `FieldMap` (mm, field centre, +X red wall, +Y audience) and the Pedro frame are
-`PEDRO_ROTATION_DEG` 180 apart from our manual frame; with 180, Pedro = FieldMap / 25.4 + 72.
+Frames: the Pedro frame is `PEDRO_ROTATION_DEG` 180 apart from our manual frame.
 
 Obstacles: the four perimeter walls, the HIVE as two A-frame bases (`FieldGeometry.hiveBases()`,
 `Collect.HIVE_BASE_WIDTH_IN` wide, at the pivot ends of the 49.46 × 38.95 in footprint) and the
@@ -102,24 +101,11 @@ heading locked to face it (`CollectPlanner.touchPoint`). This is only where the 
 itself is run by its owner. A ball wedged between two obstacles may still be unreachable; it is held
 and retried. Other robots are not obstacles yet: nothing feeds `ObstacleProvider`.
 
-## Auto (`auto/FlowerHiveAuto`)
-
-Hardcoded phases from the drivetrain team's Pedro Visualizer file (`auto/AutoRoute`, red; blue is
-the same route turned half a turn about the field centre): preload shot → right FLOWER intake →
-bottom FLOWER shoot + intake → back off, shoot → drive up intaking, shoot → GARDEN intake → shoot →
-tip game (Weaver collect of pollen on our half → shoot from `Auto.TIP_SHOT_*`, repeated) → park.
-`auto/AutoSequencer` is the state machine (unit-tested); a time guard parks `Auto.PARK_RESERVE_SEC`
-before the end. No shoot-on-the-move: every shot is standing still, turret aimed at our up CELL
-(`ShotSolver`), flywheel + hood from `Auto.SHOT_TABLE` (placeholders until the shooter is tuned).
-`RobotShooter` drives the shooter team's motors directly because `Sotm` is a stub and their PIDF
-gains are 0. The Pedro follower (`pedroPathing/Constants`) is untuned until the AutoTune procedures run.
-Other robots are not obstacles yet.
-
 ## Integration points owned by others
 
-- `opmodes/RobotHooks.createFollower` → `pedroPathing/Constants.create`: the Pedro 3 Follower (Pedro's
-  Mecanum + Pinpoint + Foresight). Tune with the "Tuning" procedures in `pedroPathing/Tuning` and paste
-  their printed configs into `Constants`.
-- `collect/IntakeStatus` — what collect reads (`ballCount`, `capacity`). `opmodes/RobotIntakeStatus` wraps the robot `Intake` (beam-break count, `maxBalls`); collect only reads it, so the OpMode runs the rollers and calls `intake.periodic()`. `CollectTest` uses it when `Collect.USE_ROBOT_INTAKE` is on.
+- `opmodes/RobotHooks.createFollower` — the drivetrain team's Pedro 3 Follower. It throws until they
+  plug theirs in; only Collect Test needs it.
+- `collect/IntakeStatus` — what collect reads (`ballCount`, `capacity`). Whoever owns the intake
+  implements it; Collect Test stands in with the X-button counter (`CountingIntakeStatus`).
 - `PerceptionConfig.GOAL_PIPELINE` / `BALL_PIPELINES` — agree numbering with Vatsal. Default ball pipeline is slot 3
   (the shipped Hive Vision SSD on the team Limelight); change it if the slot layout changes.

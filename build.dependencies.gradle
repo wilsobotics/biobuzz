@@ -19,8 +19,6 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.2.0'
     implementation 'com.pedropathing.ivy:pedro:1.1.1'
     implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
-    // Pedro 3 AutoTune procedures (pedroPathing/Tuning): guided tuning that prints the constants
-    implementation 'com.pedropathing:tuning:1.0.3'
     // Road Runner (ftc 0.1.25 / actions 1.0.1) was removed: nothing used it, and it would
     // contend with TeleOpDriver over the same Pinpoint. Re-add it when autonomous is planned.
     implementation("dev.frozenmilk.sinister:Sloth:0.3.2")

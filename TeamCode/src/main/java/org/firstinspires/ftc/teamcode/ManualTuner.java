@@ -1,19 +1,22 @@
 package org.firstinspires.ftc.teamcode;
 
+import static android.text.TextUtils.isEmpty;
+
 import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ManualTuner {
     Telemetry telemetry;
+    HardwareMap hardwareMap;
     public enum Components {MOTOR, SERVO, CRSERVO}
     public ArrayList<Components> components = new ArrayList<>();
     public int lowIndex;
@@ -24,9 +27,10 @@ public class ManualTuner {
     public List<CRServo> CRservos;
     public int CRservoIndex;
     public ManualTuner(HardwareMap hardwareMap, Telemetry telemetry) {
-        motors = hardwareMap.getAll(DcMotorEx.class);
-        servos = hardwareMap.getAll(Servo.class);
-        CRservos = hardwareMap.getAll(CRServo.class);
+        this.hardwareMap = hardwareMap;
+        motors = this.hardwareMap.getAll(DcMotorEx.class);
+        servos = this.hardwareMap.getAll(Servo.class);
+        CRservos = this.hardwareMap.getAll(CRServo.class);
 
         components.add(Components.MOTOR);
         components.add(Components.SERVO);
@@ -34,11 +38,13 @@ public class ManualTuner {
         lowIndex = 0;
 
         this.telemetry = telemetry;
+
+        reset_hardware();
     }
 
     public void reset_hardware() {
         for (int i = 0; i < servos.size(); i++) {
-            servos.get(i).setPosition(0.0);
+            servos.get(i).setPosition(0);
             PwmControl pwm = (PwmControl) servos.get(i);
             pwm.setPwmDisable();
         }
@@ -51,14 +57,14 @@ public class ManualTuner {
 
     }
 
-    public void periodic(boolean scrollUpComponent, boolean scrollDownComponent, boolean scrollUpHardware, boolean scrollDownHardware, boolean increasePower, boolean decreasePower, boolean changeState) {
+    public void loop(boolean scrollUpComponent, boolean scrollDownComponent, boolean scrollUpHardware, boolean scrollDownHardware, boolean increasePower, boolean decreasePower, boolean resetAllHardware, boolean turnOffActiveHardware) {
         if (scrollUpComponent) {
             lowIndex += 1;
         }
         if (scrollDownComponent) {
             lowIndex -= 1;
         }
-        lowIndex %= components.size();
+        lowIndex = Math.floorMod(lowIndex, components.size());
 
         if (scrollUpHardware) {
             motorIndex += 1;
@@ -70,44 +76,73 @@ public class ManualTuner {
             servoIndex -= 1;
             CRservoIndex -= 1;
         }
-        motorIndex %= motors.size();
-        servoIndex %= servos.size();
-        CRservoIndex %= CRservos.size();
+        if (!motors.isEmpty()) {motorIndex = Math.floorMod(motorIndex, motors.size());}
+        if (!servos.isEmpty()) {   servoIndex = Math.floorMod(servoIndex, servos.size());}
+        if (!CRservos.isEmpty()) {   CRservoIndex = Math.floorMod(CRservoIndex, CRservos.size());}
         switch (components.get(lowIndex)) {
             case MOTOR:
-                DcMotor motor = motors.get(motorIndex);
-                if (increasePower) {
-                    motor.setPower(motor.getPower()+0.05);
+                if (!motors.isEmpty()) {
+                    DcMotorEx motor = motors.get(motorIndex);
+                    if (increasePower) {
+                        motor.setPower(motor.getPower() + 0.05);
+                    }
+                    if (decreasePower) {
+                        motor.setPower(motor.getPower() - 0.05);
+                    }
+                    if (turnOffActiveHardware) {
+                        motor.setPower(0);
+                    }
+                    telemetry.addData("current hardware (motor): ", hardwareMap.getNamesOf(motor));
                 }
-                if (decreasePower) {
-                    motor.setPower(motor.getPower()-0.05);
-                }
-                telemetry.addData("current hardware (motor): ", motor.getDeviceName());
+                break;
 
             case SERVO:
-                Servo servo = servos.get(servoIndex);
-                PwmControl pwm = (PwmControl) servo;
-                pwm.setPwmEnable();
-                if (increasePower) {
-                    servo.setPosition(servo.getPosition()+0.05);
+                if (!servos.isEmpty()) {
+                    Servo servo = servos.get(servoIndex);
+                    if (increasePower) {
+                        PwmControl pwm = (PwmControl) servo;
+                        pwm.setPwmEnable();
+                        servo.setPosition(servo.getPosition() + 0.05);
+                    }
+                    if (decreasePower) {
+                        PwmControl pwm = (PwmControl) servo;
+                        pwm.setPwmEnable();
+                        servo.setPosition(servo.getPosition() - 0.05);
+                    }
+                    if (turnOffActiveHardware) {
+                        PwmControl pwmServo = (PwmControl) servo;
+                        pwmServo.setPwmDisable();
+                    }
+                    telemetry.addData("current hardware (servo): ", hardwareMap.getNamesOf(servo));
                 }
-                if (decreasePower) {
-                    servo.setPosition(servo.getPosition()-0.05);
-                }
-                telemetry.addData("current hardware (servo): ", servo.getDeviceName());
+                break;
             case CRSERVO:
-                CRServo crservo = CRservos.get(CRservoIndex);
-                if (increasePower) {
-                    crservo.setPower(crservo.getPower()+0.05);
+                if (!CRservos.isEmpty()) {
+                    CRServo crservo = CRservos.get(CRservoIndex);
+                    if (increasePower) {
+                        crservo.setPower(crservo.getPower() + 0.05);
+                    }
+                    if (decreasePower) {
+                        crservo.setPower(crservo.getPower() - 0.05);
+                    }
+                    if (turnOffActiveHardware) {
+                        crservo.setPower(0);
+                    }
+                    telemetry.addData("current hardware (crservo): ", hardwareMap.getNamesOf(crservo));
                 }
-                if (decreasePower) {
-                    crservo.setPower(crservo.getPower()-0.05);
-                }
-                telemetry.addData("current hardware (crservo): ", crservo.getDeviceName());
+                break;
         }
         telemetry.addData("MOTORS", "");
         for (int i = 0; i < motors.size(); i++) {
-            telemetry.addData(motors.get(i).getDeviceName(), motors.get(i).getPower());
+            String name = hardwareMap.getNamesOf(motors.get(i)).toString();
+            telemetry.addData(
+                    name,
+                    "power=%.2f position=%d velocity=%.1f current=%.2fA",
+                    motors.get(i).getPower(),
+                    motors.get(i).getCurrentPosition(),
+                    motors.get(i).getVelocity(),
+                    motors.get(i).getCurrent(CurrentUnit.AMPS)
+            );
         }
         telemetry.addData("SERVOS", "");
         for (int i = 0; i < servos.size(); i++) {
@@ -116,6 +151,9 @@ public class ManualTuner {
         telemetry.addData("CRSERVOS", "");
         for (int i = 0; i < CRservos.size(); i++) {
             telemetry.addData(CRservos.get(i).getDeviceName(), CRservos.get(i).getPower());
+        }
+        if (resetAllHardware) {
+            reset_hardware();
         }
 
     }

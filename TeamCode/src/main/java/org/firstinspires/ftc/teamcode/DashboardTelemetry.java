@@ -1,0 +1,158 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+
+public class DashboardTelemetry {
+    private static final double ROBOT_SIZE_IN = 18.0;
+    private static final double TURRET_LINE_LENGTH_IN = 24.0;
+
+    private final Shooter shooter;
+    private final FtcDashboard dashboard;
+
+    public DashboardTelemetry(Shooter shooter) {
+        this.shooter = shooter;
+        this.dashboard = FtcDashboard.getInstance();
+    }
+
+    public void update() {
+        TelemetryPacket packet = new TelemetryPacket();
+        populate(packet);
+        if (dashboard != null) {
+            dashboard.sendTelemetryPacket(packet);
+        }
+    }
+
+    public void populate(TelemetryPacket packet) {
+        if (shooter == null || packet == null) {
+            return;
+        }
+
+        // State
+        packet.put("shooter/state", shooter.state != null ? shooter.state.name() : "NULL");
+
+        // Flywheel
+        double flywheelVel = shooter.flywheelMotor.getVelocity();
+        double flywheelVel2 = shooter.flywheelMotor2.getVelocity();
+        packet.put("flywheel/velocity", flywheelVel);
+        packet.put("flywheel/velocity2", flywheelVel2);
+        packet.put("flywheel/targetVelocity", shooter.targetFlywheelVelocity);
+        packet.put("flywheel/error", shooter.targetFlywheelVelocity - flywheelVel);
+        packet.put("flywheel/power", shooter.flywheelMotor.getPower());
+        packet.put("flywheel/power2", shooter.flywheelMotor2.getPower());
+        packet.put("flywheel/currentAmps", shooter.flywheelMotor.getCurrent(CurrentUnit.AMPS));
+        packet.put("flywheel/current2Amps", shooter.flywheelMotor2.getCurrent(CurrentUnit.AMPS));
+
+        // Turret
+        double rawTurretTicks = shooter.turretEncoder.getCurrentPosition();
+        double currentTurretTicks = rawTurretTicks - shooter.turretZeroPos;
+        double ticksPerRad = ShooterConstants.TURRET_TICKS_PER_RADIAN;
+        double turretLocalRad = Math.abs(ticksPerRad) > 1e-9 ? currentTurretTicks / ticksPerRad : 0.0;
+        double targetTurretLocalRad = Math.abs(ticksPerRad) > 1e-9 ? shooter.targetTurretPos / ticksPerRad : 0.0;
+
+        packet.put("turret/rawTicks", rawTurretTicks);
+        packet.put("turret/zeroPosTicks", shooter.turretZeroPos);
+        packet.put("turret/currentTicks", currentTurretTicks);
+        packet.put("turret/targetTicks", shooter.targetTurretPos);
+        packet.put("turret/errorTicks", shooter.targetTurretPos - currentTurretTicks);
+        packet.put("turret/localAngleDeg", Math.toDegrees(turretLocalRad));
+        packet.put("turret/targetLocalAngleDeg", Math.toDegrees(targetTurretLocalRad));
+        packet.put("turret/power", shooter.turretServo.getPower());
+
+        // Hood
+        packet.put("hood/targetAngleDeg", shooter.hoodAngle);
+        packet.put("hood/servoPos", shooter.hoodServo.getPosition());
+
+        // SOTM
+        if (shooter.sotm != null) {
+            packet.put("sotm/yawDeg", Math.toDegrees(shooter.sotm.yaw()));
+            packet.put("sotm/velocity", shooter.sotm.velocity());
+            packet.put("sotm/hoodAngleDeg", shooter.sotm.hood_angle());
+        }
+
+        // Pose, readiness, and field overlay
+        Pose2D pose = null;
+        if (shooter.localizer != null) {
+            try {
+                pose = shooter.localizer.getPose();
+            } catch (NullPointerException ignored) {
+                pose = null;
+            }
+        }
+
+        if (pose != null) {
+            double rx = pose.getX(DistanceUnit.INCH);
+            double ry = pose.getY(DistanceUnit.INCH);
+            double headingRad = pose.getHeading(AngleUnit.RADIANS);
+            double turretGlobalRad = headingRad + turretLocalRad;
+            double targetTurretGlobalRad = headingRad + targetTurretLocalRad;
+
+            packet.put("shooter/readyToShoot", shooter.readyToShoot());
+            packet.put("robot/xIn", rx);
+            packet.put("robot/yIn", ry);
+            packet.put("robot/headingDeg", Math.toDegrees(headingRad));
+            packet.put("turret/globalAngleDeg", Math.toDegrees(turretGlobalRad));
+            packet.put("turret/targetGlobalAngleDeg", Math.toDegrees(targetTurretGlobalRad));
+
+            drawRobotAndTurret(packet.fieldOverlay(), rx, ry, headingRad, turretGlobalRad, targetTurretGlobalRad);
+        }
+    }
+
+    private void drawRobotAndTurret(
+            Canvas field,
+            double rx,
+            double ry,
+            double headingRad,
+            double turretGlobalRad,
+            double targetTurretGlobalRad
+    ) {
+        double half = ROBOT_SIZE_IN / 2.0;
+        double cos = Math.cos(headingRad);
+        double sin = Math.sin(headingRad);
+
+        // Four corners of the square robot in local coords: FL, FR, BR, BL
+        double[] localX = { half,  half, -half, -half };
+        double[] localY = { half, -half, -half,  half };
+        double[] fieldX = new double[4];
+        double[] fieldY = new double[4];
+
+        for (int i = 0; i < 4; i++) {
+            fieldX[i] = rx + localX[i] * cos - localY[i] * sin;
+            fieldY[i] = ry + localX[i] * sin + localY[i] * cos;
+        }
+
+        // Robot square outline
+        field.setStroke("#212121").setStrokeWidth(2);
+        field.strokePolygon(fieldX, fieldY);
+
+        // Front edge highlight + orientation line from center to front face
+        field.setStroke("#1E88E5").setStrokeWidth(2);
+        field.strokeLine(fieldX[0], fieldY[0], fieldX[1], fieldY[1]);
+        field.strokeLine(rx, ry, rx + half * cos, ry + half * sin);
+
+        // Target turret angle line from center (thin green)
+        field.setStroke("#4CAF50").setStrokeWidth(1);
+        field.strokeLine(
+                rx,
+                ry,
+                rx + TURRET_LINE_LENGTH_IN * Math.cos(targetTurretGlobalRad),
+                ry + TURRET_LINE_LENGTH_IN * Math.sin(targetTurretGlobalRad)
+        );
+
+        // Current turret angle line from center (bold red) + center pivot dot
+        field.setStroke("#E53935").setStrokeWidth(2);
+        field.strokeLine(
+                rx,
+                ry,
+                rx + TURRET_LINE_LENGTH_IN * Math.cos(turretGlobalRad),
+                ry + TURRET_LINE_LENGTH_IN * Math.sin(turretGlobalRad)
+        );
+        field.setFill("#E53935").fillCircle(rx, ry, 1.5);
+    }
+}

@@ -2,6 +2,9 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /**
  * Match OpMode. The AutoTuner is wired in here: hold both bumpers and both triggers during INIT
@@ -33,8 +36,14 @@ public class TeleOpController extends LinearOpMode {
     private static final double SPEED_CAP_FULL = 1.0;
     private static final double SPEED_CAP_RELEASE_TRIGGER = 0.5;
 
+    /** Flywheel power while R2 is held. */
+    private static final double FLYWHEEL_POWER = 1.0;
+
     private TeleOpDriver driveTrain;
     private Intake intaker;
+    // Driven directly (not through Shooter) so a missing turret/hood/encoder name can't crash INIT.
+    private DcMotorEx flywheel1;
+    private DcMotorEx flywheel2;
 
     private boolean lastY = false;
     private boolean lastL1 = false;
@@ -45,6 +54,15 @@ public class TeleOpController extends LinearOpMode {
     public void runOpMode() {
         driveTrain = new TeleOpDriver(hardwareMap, telemetry, gamepad1);
         intaker = new Intake(hardwareMap);
+        flywheel1 = hardwareMap.tryGet(DcMotorEx.class, "flywheel1");
+        flywheel2 = hardwareMap.tryGet(DcMotorEx.class, "flywheel2");
+        if (flywheel1 != null) {
+            flywheel1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        }
+        if (flywheel2 != null) {
+            flywheel2.setDirection(DcMotorSimple.Direction.REVERSE); // mirrored, same as Shooter
+            flywheel2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        }
         driveTrain.initialiseDriver(ALLIANCE);
 
         if (ENABLE_INIT_TUNING && tuningRequested()) {
@@ -156,8 +174,11 @@ public class TeleOpController extends LinearOpMode {
         }
         lastRightBumper = currentRightBumper;
 
-        // R2 shoots while held, otherwise run or stop the intake
-        if (gamepad1.right_trigger > SPEED_CAP_RELEASE_TRIGGER) {
+        // R2 held: spin the flywheel and feed at the same time (no speed check), otherwise run or
+        // stop the intake. Let go of R2 and the flywheel stops.
+        boolean shooting = gamepad1.right_trigger > SPEED_CAP_RELEASE_TRIGGER;
+        setFlywheelPower(shooting ? FLYWHEEL_POWER : 0.0);
+        if (shooting) {
             intaker.shoot();
         } else if (intakeOn) {
             intaker.intake();
@@ -172,8 +193,15 @@ public class TeleOpController extends LinearOpMode {
 
         telemetry.addData("Intake State: ", intaker.getState());
         telemetry.addData("Balls: ", intaker.getBallCount());
+        telemetry.addData("Flywheel: ", flywheel1 == null && flywheel2 == null
+                ? "not in config" : (shooting ? "ON" : "off"));
 
         telemetry.update();
+    }
+
+    private void setFlywheelPower(double power) {
+        if (flywheel1 != null) flywheel1.setPower(power);
+        if (flywheel2 != null) flywheel2.setPower(power);
     }
 }
 
@@ -181,7 +209,7 @@ public class TeleOpController extends LinearOpMode {
  * Controls:
  * Y button - zero Field-centric drive heading (position is kept)
  * L2 Held more than half-way - removes the 0.75 "precision" speed cap and allows you to reach full speed
- * R2 Held - shoot (opens the door and feeds the flywheel)
+ * R2 Held - shoot: spins the flywheel and feeds balls into it (door open). Release to stop
  * R1 - Toggle the intake on and off
  * Left Joystick Y - Forwards and backwards movement
  * Left Joystick X - Left and Right Strafing

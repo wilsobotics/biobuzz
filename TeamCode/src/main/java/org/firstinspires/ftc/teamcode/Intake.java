@@ -21,6 +21,16 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 // is missing the intake reports itself unavailable (isAvailable() / getFault())
 // and every method becomes a no-op, so a typo in the config cannot stop the
 // drive train from working.
+//
+// Two devices are OPTIONAL and don't make the intake unavailable:
+//   - the beam break: without it the rollers work, but balls aren't counted
+//     (so the intake never goes FULL/EJECT by itself)
+//   - the flower intake pivot servo: without it the intake just doesn't swing
+// =====================================================================
+// FLOWER INTAKE: a servo swings the intake down to grab balls and back up.
+// It's DOWN whenever the intake is doing anything and UP when it's OFF.
+// Positions are IntakeConfig.pivotDown / pivotUp - tune them in the dashboard.
+// pivotDown must NOT be fully down, or the flower intake won't grab balls.
 // =====================================================================
 public class Intake {
     // EJECT = full and an extra ball came in, so spit it back out (happens by itself)
@@ -36,15 +46,17 @@ public class Intake {
     private static final String UPPER_MOTOR_NAME = "upperIntake";
     private static final String BEAM_BREAK_NAME = "beamBreak";
     private static final String DOOR_SERVO_NAME = "door";
+    private static final String PIVOT_SERVO_NAME = "intakePivot";   // optional
 
     /** Servo positions closer together than this are treated as the same position. */
-    private static final double DOOR_POSITION_EPSILON = 1e-3;
+    private static final double SERVO_POSITION_EPSILON = 1e-3;
 
     // ---- hardware (null when the device is missing from the robot configuration) ----
     private final DcMotorEx lowerRoller;
     private final DcMotorEx upperRoller;
-    private final DigitalChannel beamBreak;
+    private final DigitalChannel beamBreak;   // optional: null = no ball counting
     private final Servo door;
+    private final Servo pivot;                // optional: null = no flower intake servo
 
     // ---- health ----
     private boolean available = false;
@@ -60,14 +72,19 @@ public class Intake {
 
     /** Last position written to the door servo; null until it has been written once. */
     private Double lastDoorPosition = null;
+    /** Last position written to the pivot servo; null until it has been written once. */
+    private Double lastPivotPosition = null;
 
     public Intake(HardwareMap hardwareMap) {
         StringBuilder problems = new StringBuilder();
         // Look each device up separately so the fault names the one that is actually wrong.
         lowerRoller = lookup(hardwareMap, DcMotorEx.class, LOWER_MOTOR_NAME, problems);
         upperRoller = lookup(hardwareMap, DcMotorEx.class, UPPER_MOTOR_NAME, problems);
-        beamBreak = lookup(hardwareMap, DigitalChannel.class, BEAM_BREAK_NAME, problems);
         door = lookup(hardwareMap, Servo.class, DOOR_SERVO_NAME, problems);
+        // Optional devices: tryGet gives null instead of an error, and they are NOT added to
+        // problems, so leaving them out of the configuration doesn't disable the intake.
+        beamBreak = hardwareMap.tryGet(DigitalChannel.class, BEAM_BREAK_NAME);
+        pivot = hardwareMap.tryGet(Servo.class, PIVOT_SERVO_NAME);
 
         if (problems.length() > 0) {
             // No configuration calls on a half-built intake: the OpMode keeps driving without it.
@@ -80,7 +97,9 @@ public class Intake {
         settingsLoaded = TuneStore.loadIntake(hardwareMap.appContext);
 
         try {
-            beamBreak.setMode(DigitalChannel.Mode.INPUT);
+            if (beamBreak != null) {
+                beamBreak.setMode(DigitalChannel.Mode.INPUT);
+            }
 
             lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             upperRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -92,6 +111,7 @@ public class Intake {
             available = true;
             applyDirections();
             writeDoor(IntakeConfig.doorClosed);
+            // The pivot is NOT moved here: it only moves once the OpMode is running.
             fault = "";
         } catch (RuntimeException e) {
             available = false;
@@ -158,11 +178,21 @@ public class Intake {
     public double getThrottle() { return available ? lowerRoller.getPower() : 0; }
 
     /** Raw sensor level, before the polarity in {@link IntakeConfig} is applied. */
-    public boolean getRawBeamState() { return available && beamBreak.getState(); }
+    public boolean getRawBeamState() { return available && beamBreak != null && beamBreak.getState(); }
+
+    /** True if a beam break is in the robot configuration (ball counting is on). */
+    public boolean hasBeamBreak() { return beamBreak != null; }
+    /** True if the flower intake pivot servo is in the robot configuration. */
+    public boolean hasPivot() { return pivot != null; }
+    /** Should the flower intake be down? Yes whenever the intake is doing anything. */
+    public boolean isPivotDown() { return state != IntakeState.OFF; }
 
     public String getSensorDebug() {
         if (!available) {
             return "unavailable: " + fault;
+        }
+        if (beamBreak == null) {
+            return "no beam break (ball counting off)";
         }
         return "raw=" + beamBreak.getState() + " broken=" + isBeamBroken();
     }
@@ -210,8 +240,8 @@ public class Intake {
     // Most beam-break sensors read LOW (false) when something blocks the beam, but the polarity is
     // an IntakeConfig flag so the AutoTuner can measure it instead of guessing.
     public boolean isBeamBroken() {
-        if (!available) {
-            return false;
+        if (!available || beamBreak == null) {
+            return false;   // no sensor = never sees a ball, so the count stays at 0
         }
         boolean raw = beamBreak.getState();
         return IntakeConfig.beamActiveLow ? !raw : raw;
@@ -253,7 +283,7 @@ public class Intake {
         }
     }
 
-    // 3. set the motors and door to match the state
+    // 3. set the motors, door and flower intake to match the state
     private void applyOutputs() {
         double lowerPower;
         double upperPower;
@@ -272,6 +302,9 @@ public class Intake {
 
         // door is only open while shooting; closed it keeps balls away from the flywheel
         writeDoor(state == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);
+
+        // flower intake: down while the intake is doing anything, up when OFF
+        writePivot(isPivotDown() ? IntakeConfig.pivotDown : IntakeConfig.pivotUp);
     }
 
     /**
@@ -284,11 +317,24 @@ public class Intake {
             return;
         }
         if (lastDoorPosition != null
-                && Math.abs(lastDoorPosition - position) < DOOR_POSITION_EPSILON) {
+                && Math.abs(lastDoorPosition - position) < SERVO_POSITION_EPSILON) {
             return;
         }
         lastDoorPosition = position;
         door.setPosition(position);
+    }
+
+    /** Same idea as writeDoor: only send the pivot servo a new position when it changes. */
+    private void writePivot(double position) {
+        if (!available || pivot == null) {
+            return;
+        }
+        if (lastPivotPosition != null
+                && Math.abs(lastPivotPosition - position) < SERVO_POSITION_EPSILON) {
+            return;
+        }
+        lastPivotPosition = position;
+        pivot.setPosition(position);
     }
 
     private static <T> T lookup(HardwareMap hardwareMap, Class<T> type, String name,

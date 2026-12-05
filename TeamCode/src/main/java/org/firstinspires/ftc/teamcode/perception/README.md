@@ -103,8 +103,8 @@ and retried. Other robots are not obstacles yet: nothing feeds `ObstacleProvider
 
 ## Integration points owned by others
 
-- `opmodes/RobotHooks.createFollower` — the drivetrain team's Pedro 3 Follower. It throws until they
-  plug theirs in; only Collect Test needs it.
+- `opmodes/RobotHooks.createFollower` — the team's Pedro 3 Follower from `pedroPathing/Constants`
+  (owned by the drive side; only Collect Test uses it from our code).
 - `collect/IntakeStatus` — what collect reads (`ballCount`, `capacity`). Whoever owns the intake
   implements it; Collect Test stands in with the X-button counter (`CountingIntakeStatus`).
 - `PerceptionConfig.GOAL_PIPELINE` / `BALL_PIPELINES` — agree numbering with Vatsal. Default ball pipeline is slot 3

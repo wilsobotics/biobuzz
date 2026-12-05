@@ -1,49 +1,69 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-import org.firstinspires.ftc.teamcode.collect.TeamFieldFrame;
+import org.firstinspires.ftc.teamcode.perception.Angles;
 
 /**
- * The robot pose straight from the team's Pinpoint ({@link Localization}), in the Pedro frame.
- * Stands in for the Pedro follower in OpModes that do not drive: push the robot by hand.
+ * The robot pose read straight from the Pinpoint through the FTC SDK, in the Pedro frame. Stands in
+ * for the Pedro follower in our test OpModes that do not drive (push the robot by hand), so they do
+ * not depend on the drivetrain team's classes. Pod settings are in {@link PerceptionTestConfig}.
  */
 public final class PinpointPoseFeed {
-    private final Localization localization;
-    private final TeamFieldFrame frame = TeamFieldFrame.fromConfig();
+    private final GoBildaPinpointDriver odo;
+    private Pose start = new Pose(0, 0, 0);
+    private Pose last = start;
 
-    public PinpointPoseFeed(HardwareMap hw, Telemetry telemetry) {
-        localization = new Localization(hw, telemetry);
+    public PinpointPoseFeed(HardwareMap hw) {
+        odo = hw.get(GoBildaPinpointDriver.class, PerceptionTestConfig.PINPOINT_NAME);
+        odo.setOffsets(PerceptionTestConfig.POD_OFFSET_X_MM, PerceptionTestConfig.POD_OFFSET_Y_MM, DistanceUnit.MM);
+        odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        odo.setEncoderDirections(
+                PerceptionTestConfig.X_POD_REVERSED ? GoBildaPinpointDriver.EncoderDirection.REVERSED
+                        : GoBildaPinpointDriver.EncoderDirection.FORWARD,
+                PerceptionTestConfig.Y_POD_REVERSED ? GoBildaPinpointDriver.EncoderDirection.REVERSED
+                        : GoBildaPinpointDriver.EncoderDirection.FORWARD);
     }
 
-    /** Brings the Pinpoint up and anchors it at a Pedro pose. */
+    /**
+     * Zeroes the Pinpoint and anchors it at a Pedro pose. The Pinpoint's own frame matches Pedro's
+     * (+x forward, +y left, heading CCW), so its readings are rotated and added to this start pose.
+     */
     public void start(Pose pedroStart) {
-        double[] t = frame.toTeam(pedroStart);
-        localization.initialise(FieldMap.pose(t[0], t[1], t[2]), false);
+        start = pedroStart;
+        last = pedroStart;
+        odo.resetPosAndIMU();
     }
 
     /** Reads the Pinpoint (one bus read) and returns the pose in the Pedro frame. */
     public Pose update() {
-        localization.update();
-        return pose();
+        odo.update();
+        Pose2D p = odo.getPosition();
+        double rx = p.getX(DistanceUnit.INCH);
+        double ry = p.getY(DistanceUnit.INCH);
+        double h = start.heading();
+        double c = Math.cos(h);
+        double s = Math.sin(h);
+        last = new Pose(start.x() + c * rx - s * ry, start.y() + s * rx + c * ry,
+                Angles.wrap(h + p.getHeading(AngleUnit.RADIANS)));
+        return last;
     }
 
     /** Last pose read, Pedro frame. */
     public Pose pose() {
-        Pose2D p = localization.getPose();
-        return frame.toPedro(p.getX(DistanceUnit.MM), p.getY(DistanceUnit.MM), p.getHeading(AngleUnit.RADIANS));
+        return last;
     }
 
     public boolean isReady() {
-        return localization.isReady();
+        return odo.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
     }
 
     public String status() {
-        return String.valueOf(localization.getStatus());
+        return String.valueOf(odo.getDeviceStatus());
     }
 }

@@ -31,7 +31,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
  *                        is a placeholder until this runs; don't run real paths before it.
  *   4. Tests           - hold, line and curve tests to check the result.
  * After step 2, give TeleOp the same values: offsets into Localization.Config (podOffsetXmm/Ymm, in mm),
- * directions into DriveConfig (xPodForward/yPodForward; Localization reads its directions from there).
+ * directions into Localization.Config (xPodForward/yPodForward).
  *
  * Conventions (Pedro's, not TeleOpDriver's): inches, +x forward, +y LEFT, heading CCW+. Pedro's
  * Mecanum mixes strafe +left and turn +CCW itself, so only the motor directions belong here.

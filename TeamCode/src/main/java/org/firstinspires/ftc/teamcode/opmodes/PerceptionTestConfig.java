@@ -16,6 +16,16 @@ public final class PerceptionTestConfig {
     public static double START_Y = 132.9;
     public static double START_HEADING_DEG = 90;
 
+    /**
+     * Pinpoint, read directly by our test OpModes. Keep these equal to the drivetrain's values.
+     * The offsets are the SDK sample's (-84 / -168 mm) until the pods are measured.
+     */
+    public static String PINPOINT_NAME = "odo";
+    public static double POD_OFFSET_X_MM = -84.0;
+    public static double POD_OFFSET_Y_MM = -168.0;
+    public static boolean X_POD_REVERSED = false;
+    public static boolean Y_POD_REVERSED = false;
+
     /** Weaver Plan Test: false = the robot stays at the start pose (no Pinpoint needed). */
     public static boolean USE_PINPOINT = true;
 

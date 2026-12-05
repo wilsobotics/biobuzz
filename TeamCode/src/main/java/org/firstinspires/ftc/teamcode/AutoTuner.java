@@ -471,6 +471,15 @@ public final class AutoTuner {
     // PHASE 7 - intake sensors, roller direction and roller floor
     // =================================================================
     private void tuneIntake() {
+        if (intake.hasBeamBreak()) {
+            tuneBeamPolarity();
+        } else {
+            beamNote = "no beam break configured - polarity step skipped";
+        }
+        tuneRollers();
+    }
+
+    private void tuneBeamPolarity() {
         waitForA("PHASE 7: INTAKE",
                 "Make sure the beam-break is CLEAR (no ball in it),",
                 "then press A.");
@@ -497,7 +506,9 @@ public final class AutoTuner {
             beamNote = "blocked reads " + (blockedRaw ? "HIGH" : "LOW")
                     + " -> beamActiveLow = " + intakeSettings.beamActiveLow;
         }
+    }
 
+    private void tuneRollers() {
         lowerMinSpin = findMinSpinPower(true);
         upperMinSpin = findMinSpinPower(false);
 

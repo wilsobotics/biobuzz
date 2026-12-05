@@ -90,8 +90,10 @@ public class Intake {
 
         lowerRoller = hardwareMap.get(DcMotorEx.class, LOWER_MOTOR_NAME);
         upperRoller = hardwareMap.get(DcMotorEx.class, UPPER_MOTOR_NAME);
-        beamBreak = hardwareMap.get(DigitalChannel.class, BEAM_BREAK_NAME);
-        beamBreak.setMode(DigitalChannel.Mode.INPUT);
+        // No beam break fitted yet: tryGet returns null instead of crashing INIT. Without it the
+        // ball count stays 0, so the intake never auto-stops when full; R1/R2 still work.
+        beamBreak = hardwareMap.tryGet(DigitalChannel.class, BEAM_BREAK_NAME);
+        if (beamBreak != null) beamBreak.setMode(DigitalChannel.Mode.INPUT);
         door = hardwareMap.get(Servo.class, DOOR_SERVO_NAME);
 
         lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -148,10 +150,16 @@ public class Intake {
     public int getBallCount() { return ballCount; }
     public boolean isFull() { return ballCount >= settings.maxBalls; }
     public double getThrottle() { return lowerRoller.getPower(); }
-    public String getSensorDebug() { return "beam raw=" + beamBreak.getState() + " broken=" + isBeamBroken(); }
+    public String getSensorDebug() {
+        if (beamBreak == null) return "no beam break (\"" + BEAM_BREAK_NAME + "\" not in config)";
+        return "beam raw=" + beamBreak.getState() + " broken=" + isBeamBroken();
+    }
+
+    /** False when no beam break is configured; ball counting is then off. */
+    public boolean hasBeamBreak() { return beamBreak != null; }
 
     /** Raw sensor level, before the polarity in Settings is applied. */
-    public boolean getRawBeamState() { return beamBreak.getState(); }
+    public boolean getRawBeamState() { return beamBreak != null && beamBreak.getState(); }
 
     /** Roller speeds in ticks/second; useful for spotting a stalled or unplugged encoder. */
     public double getLowerVelocity() { return lowerRoller.getVelocity(); }
@@ -187,6 +195,7 @@ public class Intake {
     // Most beam-break sensors read LOW (false) when something is blocking the beam, but the
     // polarity is a Settings flag so the AutoTuner can measure it instead of guessing.
     public boolean isBeamBroken() {
+        if (beamBreak == null) return false;  // no sensor: never counts a ball
         boolean raw = beamBreak.getState();
         return settings.beamActiveLow ? !raw : raw;
     }

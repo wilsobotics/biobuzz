@@ -58,7 +58,7 @@ public class TeleOpDriver {
 
     public double getHeading(Follower follower) {
         Pose robotPose = follower.pose();
-        return Math.toDegrees(robotPose.heading());
+        return Math.toRadians(robotPose.heading());
     }
 
     public void resetHeading(Follower follower) {

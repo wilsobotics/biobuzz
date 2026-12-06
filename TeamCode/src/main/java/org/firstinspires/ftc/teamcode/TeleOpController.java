@@ -12,7 +12,9 @@ public class TeleOpController extends OpMode {
     TeleOpDriver Drivetrain = new TeleOpDriver();
     Intake intake = new Intake(hardwareMap);
     boolean TurretReset = false;
-    Shooter shooter = new Shooter(hardwareMap,TurretReset);
+    Localization local = new Localization();
+    Sotm sotm = new Sotm();
+    Shooter shooter = new Shooter(hardwareMap,local,sotm,TurretReset);
     boolean ToIntakeOrNotToIntake = false;
     TeleConstant Constants = new TeleConstant();
 
@@ -20,7 +22,7 @@ public class TeleOpController extends OpMode {
     public void init() {
 
         Drivetrain.init(hardwareMap, Drivetrain.frontRightMotor, Drivetrain.backRightMotor);
-        shooter.initPeriodic();
+
 
     }
 
@@ -32,7 +34,7 @@ public class TeleOpController extends OpMode {
                 Drivetrain.backLeftMotor,
                 Drivetrain.backRightMotor, Drivetrain.follower);
         intake.periodic();
-        shooter.periodic(Drivetrain.follower);
+        shooter.periodic();
         if(gamepad1.leftBumperWasPressed()) {
             ToIntakeOrNotToIntake = !ToIntakeOrNotToIntake;
         }
@@ -45,11 +47,7 @@ public class TeleOpController extends OpMode {
         if (gamepad1.triangleWasPressed()) {
             Drivetrain.resetHeading(Drivetrain.follower);
         }
-        if(gamepad1.right_bumper) {
-            intake.shoot();
-            shooter.setFlywheelPower(TeleConstant.flywheelPower);
 
-        }
         if(gamepad1.dpad_left) {
             shooter.state = Shooter.State.FLOWER;
         }

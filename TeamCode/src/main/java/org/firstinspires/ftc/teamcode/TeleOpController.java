@@ -50,12 +50,6 @@ public class TeleOpController extends OpMode {
             shooter.setFlywheelPower(TeleConstant.flywheelPower);
 
         }
-        if(gamepad1.dpad_up) {
-            shooter.setTurretPower(TeleConstant.TurretOn);
-        }
-        if(gamepad1.dpad_down) {
-            shooter.setTurretPower(TeleConstant.TurretOff);
-        }
         if(gamepad1.dpad_left) {
             shooter.state = Shooter.State.FLOWER;
         }

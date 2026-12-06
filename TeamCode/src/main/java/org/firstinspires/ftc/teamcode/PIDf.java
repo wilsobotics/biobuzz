@@ -4,13 +4,15 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class PIDf {
     ElapsedTime time = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
-    public double previous_error, i, max_i, previous_output;
+    public double previous_error, i, max_i, previous_PID_output;
     double current_error = 0;
     double kP, kI, kD, kS, kV, kS_deadband;
-    double loopTime, previous_time;
+    double loopTime, previous_time, previous_state;
     boolean velocityController;
-
-    public void setConstants(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband) {
+    boolean firstRun = false;
+    double max_dt = 100;
+    public PIDf(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband, double max_i) {setConstants(P,I,D,S,V,velocityController,loopTime,kS_deadband, max_i);reset();}
+    public void setConstants(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband, double max_i) {
         kP = P;
         kI = I;
         kD = D;
@@ -19,19 +21,21 @@ public class PIDf {
         this.loopTime = loopTime;
         this.velocityController = velocityController;
         this.kS_deadband = kS_deadband;
-        reset();
-        max_i = 0;
+        this.max_i = max_i;
     }
 
     public double PID(double current_state, double desired_state) {
         double current_time = time.time();
-        double change_time = current_time - previous_time;
-        if (change_time > loopTime) {
+        double dt = Math.min(max_dt, current_time - previous_time);
+        if (dt > loopTime) {
             current_error = desired_state - current_state;
 
             double p = kP * current_error;
 
-            i += kI * (current_error * (current_time - previous_time));
+            i += kI * (current_error * dt);
+            if (kI == 0) {
+                i = 0;
+            }
 
             if (i > max_i) {
                 i = max_i;
@@ -39,27 +43,32 @@ public class PIDf {
             if (i < -max_i) {
                 i = -max_i;
             }
-
-            double d = kD * (current_error - previous_error) / (current_time - previous_time);
+            double d;
+            if (firstRun) {
+                d = 0;
+                firstRun = false;
+            } else {
+                d = -kD * (current_state - previous_state) / dt;
+            }
             previous_error = current_error;
             previous_time = current_time;
+            previous_state = current_state;
             return p + i + d;
         } else {
-            return previous_output;
+            return previous_PID_output;
         }
     }
 
     public double FF(double desired_state) {
         double v;
         double s;
-        if (Math.abs(current_error) < kS_deadband) {
+        if (Math.abs(current_error) < kS_deadband || velocityController) {
             s = 0;
         } else {
             s = Math.signum(current_error) * kS;
         }
         if (velocityController) {
             v = desired_state * kV;
-            s = 0;
         } else {
             v = 0;
         }
@@ -68,8 +77,8 @@ public class PIDf {
     }
 
     public double output(double current_state, double desired_state) {
-        previous_output = PID(current_state, desired_state) + FF(desired_state);
-        return previous_output;
+        previous_PID_output = PID(current_state, desired_state);
+        return previous_PID_output + FF(desired_state);
     }
 
     public void reset() {
@@ -77,7 +86,9 @@ public class PIDf {
         current_error = 0;
         i = 0;
         previous_error = 0;
+        previous_state = 0;
         previous_time = time.time();
-        previous_output = 0;
+        previous_PID_output = 0;
+        firstRun = true;
     }
 }

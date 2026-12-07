@@ -31,7 +31,7 @@ public class Intake {
      */
     public static class Settings {
         // ---- motor powers (-1.0 to 1.0) ----
-        public double intakePower = 0.8;      // speed while collecting balls
+        public double intakePower = 0.2;      // speed while collecting balls (was 0.8; lowered for testing)
         public double fullPower = 0.2;        // slow hold once full (too high = balls jam/squish)
         public double reversePower = -0.8;    // speed when spitting everything out
         public double ejectPower = -0.8;      // lower roller backwards to spit out an extra ball

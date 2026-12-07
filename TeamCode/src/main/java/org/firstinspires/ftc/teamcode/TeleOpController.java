@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 
 /**
  * Match OpMode. The AutoTuner is wired in here: hold both bumpers and both triggers during INIT
@@ -38,12 +39,20 @@ public class TeleOpController extends LinearOpMode {
 
     /** Flywheel power while R2 is held. */
     private static final double FLYWHEEL_POWER = 1.0;
+    /** Hood servo: each D-pad up/down tap moves it this much (servo range 0.0 to 1.0). */
+    private static final double HOOD_STEP = 0.05;
+    /** Where the first tap starts from: 0.67 is the shooter team's 20 degree hood angle. */
+    private static final double HOOD_START = 0.67;
 
     private TeleOpDriver driveTrain;
     private Intake intaker;
     // Driven directly (not through Shooter) so a missing turret/hood/encoder name can't crash INIT.
     private DcMotorEx flywheel1;
     private DcMotorEx flywheel2;
+    private Servo hood;
+    private double hoodPos = Double.NaN; // NaN until the first D-pad tap, so START doesn't move it
+    private boolean lastDpadUp = false;
+    private boolean lastDpadDown = false;
 
     private boolean lastY = false;
     private boolean lastL1 = false;
@@ -56,6 +65,7 @@ public class TeleOpController extends LinearOpMode {
         intaker = new Intake(hardwareMap);
         flywheel1 = hardwareMap.tryGet(DcMotorEx.class, "flywheel1");
         flywheel2 = hardwareMap.tryGet(DcMotorEx.class, "flywheel2");
+        hood = hardwareMap.tryGet(Servo.class, "hood");
         if (flywheel1 != null) {
             flywheel1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
@@ -182,6 +192,8 @@ public class TeleOpController extends LinearOpMode {
         } else {
             intaker.stop();
         }
+        updateHood();
+
         // The intake only moves hardware inside periodic(), so it has to run every loop.
         intaker.periodic();
 
@@ -192,6 +204,8 @@ public class TeleOpController extends LinearOpMode {
         telemetry.addData("Balls: ", intaker.getBallCount());
         telemetry.addData("flywheel1: ", flywheelStatus(flywheel1));
         telemetry.addData("flywheel2: ", flywheelStatus(flywheel2));
+        telemetry.addData("hood: ", hood == null ? "NOT IN CONFIG"
+                : Double.isNaN(hoodPos) ? "not moved yet (D-pad up/down)" : String.format("%.2f", hoodPos));
 
         telemetry.update();
     }
@@ -202,6 +216,20 @@ public class TeleOpController extends LinearOpMode {
     }
 
     /** Per motor, so a missing or unplugged flywheel shows up on the Driver Station. */
+    /** D-pad up raises the hood position, D-pad down lowers it; edge-detected, one step per tap. */
+    private void updateHood() {
+        boolean up = gamepad1.dpad_up;
+        boolean down = gamepad1.dpad_down;
+        if ((up && !lastDpadUp) || (down && !lastDpadDown)) {
+            if (Double.isNaN(hoodPos)) hoodPos = HOOD_START;
+            else hoodPos += up ? HOOD_STEP : -HOOD_STEP;
+            hoodPos = Math.max(0.0, Math.min(1.0, hoodPos));
+            if (hood != null) hood.setPosition(hoodPos);
+        }
+        lastDpadUp = up;
+        lastDpadDown = down;
+    }
+
     private static String flywheelStatus(DcMotorEx motor) {
         if (motor == null) return "NOT IN CONFIG";
         return String.format("power %.2f  ticks/s %.0f", motor.getPower(), motor.getVelocity());
@@ -214,6 +242,7 @@ public class TeleOpController extends LinearOpMode {
  * L2 Held more than half-way - removes the 0.75 "precision" speed cap and allows you to reach full speed
  * R2 Held - spins the flywheels only (feed with R1). Release to stop
  * R1 - Toggle the intake on and off
+ * D-pad up / down - hood servo position up / down by 0.05 (first tap jumps to 0.67)
  * Left Joystick Y - Forwards and backwards movement
  * Left Joystick X - Left and Right Strafing
  * Right Joystick X - Rotation Clockwise and Counter-Clockwise

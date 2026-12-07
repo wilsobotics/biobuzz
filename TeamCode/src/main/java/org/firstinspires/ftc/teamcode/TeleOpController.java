@@ -174,13 +174,10 @@ public class TeleOpController extends LinearOpMode {
         }
         lastRightBumper = currentRightBumper;
 
-        // R2 held: spin the flywheel and feed at the same time (no speed check), otherwise run or
-        // stop the intake. Let go of R2 and the flywheel stops.
+        // R2 held: flywheels only. Feeding is the R1 intake toggle; let go of R2 and they stop.
         boolean shooting = gamepad1.right_trigger > SPEED_CAP_RELEASE_TRIGGER;
         setFlywheelPower(shooting ? FLYWHEEL_POWER : 0.0);
-        if (shooting) {
-            intaker.shoot();
-        } else if (intakeOn) {
+        if (intakeOn) {
             intaker.intake();
         } else {
             intaker.stop();
@@ -193,8 +190,8 @@ public class TeleOpController extends LinearOpMode {
 
         telemetry.addData("Intake State: ", intaker.getState());
         telemetry.addData("Balls: ", intaker.getBallCount());
-        telemetry.addData("Flywheel: ", flywheel1 == null && flywheel2 == null
-                ? "not in config" : (shooting ? "ON" : "off"));
+        telemetry.addData("flywheel1: ", flywheelStatus(flywheel1));
+        telemetry.addData("flywheel2: ", flywheelStatus(flywheel2));
 
         telemetry.update();
     }
@@ -203,13 +200,19 @@ public class TeleOpController extends LinearOpMode {
         if (flywheel1 != null) flywheel1.setPower(power);
         if (flywheel2 != null) flywheel2.setPower(power);
     }
+
+    /** Per motor, so a missing or unplugged flywheel shows up on the Driver Station. */
+    private static String flywheelStatus(DcMotorEx motor) {
+        if (motor == null) return "NOT IN CONFIG";
+        return String.format("power %.2f  ticks/s %.0f", motor.getPower(), motor.getVelocity());
+    }
 }
 
 /*
  * Controls:
  * Y button - zero Field-centric drive heading (position is kept)
  * L2 Held more than half-way - removes the 0.75 "precision" speed cap and allows you to reach full speed
- * R2 Held - shoot: spins the flywheel and feeds balls into it (door open). Release to stop
+ * R2 Held - spins the flywheels only (feed with R1). Release to stop
  * R1 - Toggle the intake on and off
  * Left Joystick Y - Forwards and backwards movement
  * Left Joystick X - Left and Right Strafing

@@ -15,7 +15,7 @@ public final class PerceptionConfig {
     /** Ball pipelines, e.g. "1:NEURAL" or "1:COLOUR:POLLEN,2:COLOUR:RED_NECTAR,3:COLOUR:BLUE_NECTAR". */
     // Team Limelight (20 Nov 2026): slot 3 = shipped Hive Vision SSD, the most reliable model so far.
     public static String BALL_PIPELINES = "3:NEURAL";
-    public static double TILT_BALL_POS = 0.5;            // measure with the prelim bench
+    public static double TILT_BALL_POS = 0.04;           // measured on the prelim bench 7 Dec 2026 (0.5 looked at the ceiling)
     public static double TILT_GOAL_POS = 0.5;
 
     // timing

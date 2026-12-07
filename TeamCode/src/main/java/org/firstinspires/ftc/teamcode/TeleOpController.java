@@ -63,17 +63,17 @@ public class TeleOpController extends LinearOpMode {
     public void runOpMode() {
         driveTrain = new TeleOpDriver(hardwareMap, telemetry, gamepad1);
         intaker = new Intake(hardwareMap);
-        // flywheel1 disabled for now: testing one flywheel at a time to find which motor is which.
-        // flywheel1 = hardwareMap.tryGet(DcMotorEx.class, "flywheel1");
-        flywheel2 = hardwareMap.tryGet(DcMotorEx.class, "flywheel2");
+        flywheel1 = hardwareMap.tryGet(DcMotorEx.class, "flywheel1");
+        // flywheel2 disabled for now: testing one flywheel at a time (flywheel2 checked OK).
+        // flywheel2 = hardwareMap.tryGet(DcMotorEx.class, "flywheel2");
         hood = hardwareMap.tryGet(Servo.class, "hood");
-        // if (flywheel1 != null) {
-        //     flywheel1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        // }
-        if (flywheel2 != null) {
-            flywheel2.setDirection(DcMotorSimple.Direction.REVERSE); // mirrored, same as Shooter
-            flywheel2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        if (flywheel1 != null) {
+            flywheel1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
+        // if (flywheel2 != null) {
+        //     flywheel2.setDirection(DcMotorSimple.Direction.REVERSE); // mirrored, same as Shooter
+        //     flywheel2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        // }
         driveTrain.initialiseDriver(ALLIANCE);
 
         if (ENABLE_INIT_TUNING && tuningRequested()) {
@@ -203,9 +203,9 @@ public class TeleOpController extends LinearOpMode {
 
         telemetry.addData("Intake State: ", intaker.getState());
         telemetry.addData("Balls: ", intaker.getBallCount());
-        // telemetry.addData("flywheel1: ", flywheelStatus(flywheel1));
-        telemetry.addData("flywheel1: ", "disabled in code");
-        telemetry.addData("flywheel2: ", flywheelStatus(flywheel2));
+        telemetry.addData("flywheel1: ", flywheelStatus(flywheel1));
+        // telemetry.addData("flywheel2: ", flywheelStatus(flywheel2));
+        telemetry.addData("flywheel2: ", "disabled in code");
         telemetry.addData("hood: ", hood == null ? "NOT IN CONFIG"
                 : Double.isNaN(hoodPos) ? "not moved yet (D-pad up/down)" : String.format("%.2f", hoodPos));
 
@@ -213,8 +213,8 @@ public class TeleOpController extends LinearOpMode {
     }
 
     private void setFlywheelPower(double power) {
-        // if (flywheel1 != null) flywheel1.setPower(power);
-        if (flywheel2 != null) flywheel2.setPower(power);
+        if (flywheel1 != null) flywheel1.setPower(power);
+        // if (flywheel2 != null) flywheel2.setPower(power);
     }
 
     /** Per motor, so a missing or unplugged flywheel shows up on the Driver Station. */

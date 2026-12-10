@@ -65,5 +65,4 @@ dependencies {
     // FTC Dashboard comes from Slothboard (above): the Sloth-compatible fork of Dashboard 0.6.0,
     // same com.acmerobotics.dashboard classes. Adding the plain dashboard:0.6.0 as well duplicates
     // every class and fails the app build (checkDebugDuplicateClasses).
-    implementation 'org.apache.commons:commons-math3:3.6.1'
 }

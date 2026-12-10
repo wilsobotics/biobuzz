@@ -5,11 +5,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-
-import java.lang.reflect.Field;
 
 public class Shooter {
     Localization localizer;
@@ -25,7 +22,7 @@ public class Shooter {
         FAILSAFE,
         OFF,
     }
-    State state = State.DEFAULT;
+    State state;
     public DcMotorEx flywheelMotor, flywheelMotor2;
     public CRServo turretServo, turretServo2, turretServo3;
     public DcMotorEx turretEncoder;
@@ -36,7 +33,7 @@ public class Shooter {
     public double targetFlywheelVelocity;
     public double hoodAngle;
 
-    // converts a hood angle in degrees to output servo position
+    // converts a hood angle in radians to output servo position
     // clamped for max/min servo positions to stop movement beyond physical limits
     private double hood_angle_to_pos(double angle) {
         double angleRange = ShooterConstants.HOOD_UPPER_ANGLE - ShooterConstants.HOOD_LOWER_ANGLE;
@@ -80,6 +77,10 @@ public class Shooter {
         flywheelMotor2.setPower(power);
     }
 
+    public double velocityToTicks(double pitch, double velocity) {
+        return velocity; // TO FIND VIA 3d regression (might explore smoothing splines if data is bad)
+    }
+
 
     // returns a boolean that determines if a ball shot is likely to score
     // calculates the straight line distance from the bot to the cell
@@ -87,8 +88,8 @@ public class Shooter {
         Pose2D robot = localizer.getPose();
         double rx = robot.getX(DistanceUnit.INCH);
         double ry = robot.getY(DistanceUnit.INCH);
-        double gx = 100;
-        double gy = 100;
+        double gx = 100; // CHANGE
+        double gy = 100; // CHANGE
         double dx = gx - rx;
         double dy = gy - ry;
         double distanceToCell = Math.hypot(dx, dy);
@@ -99,12 +100,10 @@ public class Shooter {
             angleToCell = Math.atan2(-dy, dx) - Math.PI / 2;
         }
 
-        if (
-                Math.abs(targetFlywheelVelocity - flywheelMotor.getVelocity()) < ShooterConstants.FLYWHEEL_ERROR_THRESHOLD &&
+        return Math.abs(targetFlywheelVelocity - flywheelMotor.getVelocity()) < ShooterConstants.FLYWHEEL_ERROR_THRESHOLD &&
                 Math.abs(targetTurretPos - turret_current_ticks()) < ShooterConstants.TURRET_ERROR_THRESHOLD &&
                 Math.abs(distanceToCell) < ShooterConstants.MAX_DISTANCE_TO_SHOOT &&
-                Math.abs(angleToCell) < Math.toRadians(ShooterConstants.MAX_ANGLE_DEGREES_TO_SHOOT)
-        ) {return true;} else {return false;}
+                Math.abs(angleToCell) < ShooterConstants.MAX_ANGLE_TO_SHOOT;
 
     }
 
@@ -154,6 +153,18 @@ public class Shooter {
 
     public void periodic() {
         if (state != State.OFF) {
+            sotm.update(
+                    localizer.getPose().getX(DistanceUnit.INCH),
+                    localizer.getPose().getY(DistanceUnit.INCH),
+                    ShooterConstants.SHOOTER_Z,
+                    100, // CHANGE
+                    100, // CHANGE
+                    ShooterConstants.CELL_Z,
+                    0, // ADD METHOD FOR VELOCITY
+                    0, // ADD METHOD FOR VELOCITY
+                    0
+
+            );
             flywheelPIDf.setConstants(ShooterConstants.FLYWHEEL_KP,
                     ShooterConstants.FLYWHEEL_KI,
                     ShooterConstants.FLYWHEEL_KD,
@@ -189,8 +200,8 @@ public class Shooter {
                     break;
                 default:
                     targetTurretPos = clamp_turret_ticks(global_turret_angle_to_local_ticks(sotm.yaw()));
-                    targetFlywheelVelocity = sotm.velocity();
-                    hoodAngle = sotm.hood_angle();
+                    targetFlywheelVelocity = velocityToTicks(sotm.pitch(), sotm.velocity());
+                    hoodAngle = sotm.pitch();
                     break;
             }
             hoodServo.setPosition(hood_angle_to_pos(hoodAngle));

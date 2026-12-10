@@ -29,18 +29,23 @@ public class ShooterConstants {
 
     public static double FLOWER_TURRET_POS = 0.0;
     public static double FLOWER_FLYWHEEL_VELOCITY = 700;
-    public static double FLOWER_HOOD_ANGLE = 20;
+    public static double FLOWER_HOOD_ANGLE = Math.toRadians(20);
 
     public static double FAILSAFE_TURRET_POS = 0.0;
     public static double FAILSAFE_FLYWHEEL_VELOCITY = 1000;
-    public static double FAILSAFE_HOOD_ANGLE = 20;
+    public static double FAILSAFE_HOOD_ANGLE = Math.toRadians(20);
 
-    public static double HOOD_UPPER_ANGLE = 25;
+    public static double HOOD_UPPER_ANGLE = Math.toRadians(25);
     public static double HOOD_UPPER_POS = 1.0;
-    public static double HOOD_LOWER_ANGLE = 10;
+    public static double HOOD_LOWER_ANGLE = Math.toRadians(20);
     public static double HOOD_LOWER_POS = 0.0;
 
     public static double MAX_DISTANCE_TO_SHOOT = 72;
-    public static double MAX_ANGLE_DEGREES_TO_SHOOT = 45;
+    public static double MAX_ANGLE_TO_SHOOT = Math.toRadians(45);
+
+    public static double SHOOTER_Z = 14;
+    public static double CELL_Z = 59.55;
+
+    public static double OPTIMAL_ENTRANCE_ANGLE = Math.toRadians(-30);
 
 }

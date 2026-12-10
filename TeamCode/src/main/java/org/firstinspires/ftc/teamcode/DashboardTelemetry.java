@@ -66,14 +66,29 @@ public class DashboardTelemetry {
         packet.put("turret/power", shooter.turretServo.getPower());
 
         // Hood
-        packet.put("hood/targetAngleDeg", shooter.hoodAngle);
+        packet.put("hood/targetAngleDeg", Math.toDegrees(shooter.hoodAngle));
         packet.put("hood/servoPos", shooter.hoodServo.getPosition());
 
         // SOTM
         if (shooter.sotm != null) {
+            double sotmDist = shooter.sotm.d();
             packet.put("sotm/yawDeg", Math.toDegrees(shooter.sotm.yaw()));
-            packet.put("sotm/velocity", shooter.sotm.velocity());
-            packet.put("sotm/hoodAngleDeg", shooter.sotm.hood_angle());
+            packet.put("sotm/pitchDeg", Math.toDegrees(shooter.sotm.pitch()));
+            packet.put("sotm/velocityInPerSec", shooter.sotm.velocity());
+            packet.put("sotm/targetFlywheelVelocity", shooter.velocityToTicks(shooter.sotm.pitch(), shooter.sotm.velocity()));
+            packet.put("sotm/distanceIn", sotmDist);
+            packet.put("sotm/staticYawDeg", Math.toDegrees(shooter.sotm.staticFieldYaw()));
+            if (sotmDist > 1e-6) {
+                double staticPitch = shooter.sotm.staticFieldPitch();
+                if (Double.isFinite(staticPitch)) {
+                    packet.put("sotm/staticPitchDeg", Math.toDegrees(staticPitch));
+                }
+            }
+            packet.put("sotm/goalXIn", shooter.sotm.xG);
+            packet.put("sotm/goalYIn", shooter.sotm.yG);
+            packet.put("sotm/goalZIn", shooter.sotm.zG);
+            packet.put("sotm/robotVxInPerSec", shooter.sotm.vxR);
+            packet.put("sotm/robotVyInPerSec", shooter.sotm.vyR);
         }
 
         // Pose, readiness, and field overlay
@@ -101,6 +116,11 @@ public class DashboardTelemetry {
             packet.put("turret/targetGlobalAngleDeg", Math.toDegrees(targetTurretGlobalRad));
 
             drawRobotAndTurret(packet.fieldOverlay(), rx, ry, headingRad, turretGlobalRad, targetTurretGlobalRad);
+            if (shooter.sotm != null) {
+                packet.fieldOverlay()
+                        .setFill("#FB8C00")
+                        .fillCircle(shooter.sotm.xG, shooter.sotm.yG, 3.0);
+            }
         }
     }
 

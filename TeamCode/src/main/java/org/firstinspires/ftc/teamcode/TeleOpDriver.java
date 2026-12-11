@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.hardwareMap;
-
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -15,33 +13,33 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 public class TeleOpDriver {
 
-        public DcMotor frontLeftMotor = hardwareMap.dcMotor.get("frontLeftMotor");
-        public DcMotor backLeftMotor = hardwareMap.dcMotor.get("backLeftMotor");
-        public DcMotor frontRightMotor = hardwareMap.dcMotor.get("frontRightMotor");
-        public DcMotor backRightMotor = hardwareMap.dcMotor.get("backRightMotor");
+    public DcMotor frontLeftMotor;
+    public DcMotor backLeftMotor;
+    public DcMotor frontRightMotor;
+    public DcMotor backRightMotor;
 
-        public Follower follower = Constants.create(hardwareMap);;
+    public Follower follower;
 
+
+    public TeleOpDriver(HardwareMap hardwareMap) {
+        frontLeftMotor = hardwareMap.dcMotor.get("FrontLeftMotor");
+        backLeftMotor = hardwareMap.dcMotor.get("BackLeftMotor");
+        frontRightMotor = hardwareMap.dcMotor.get("FrontRightMotor");
+        backRightMotor = hardwareMap.dcMotor.get("BackRightMotor");
+        follower = Constants.create(hardwareMap);
+
+    }
 
 
     public void init(HardwareMap hardwareMap, DcMotor frontRightMotor,DcMotor backRightMotor) {
-
-        frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-
 
 
     }
 
     public void drive(Gamepad gamepad1, DcMotor frontLeftMotor, DcMotor frontRightMotor, DcMotor backLeftMotor, DcMotor backRightMotor, Follower follower) {
 
-        DrivePowers powers = ManualDrive.fieldCentric(
-                -gamepad1.left_stick_y,
-                gamepad1.left_stick_x,
-                gamepad1.right_stick_x,
-                follower.pose().heading()
-        );
-        ManualDrive.driveOrHold(follower, powers);
+
+        ManualDrive.driveOrHold(follower, -gamepad1.left_stick_y*0.75,gamepad1.left_stick_x*0.75,gamepad1.right_stick_x*0.75);
         follower.update();
 
     }

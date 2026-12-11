@@ -9,17 +9,22 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 @TeleOp(name = "Tele-hopefully-Operational")
 public class TeleOpController extends OpMode {
-    TeleOpDriver Drivetrain = new TeleOpDriver();
-    Intake intake = new Intake(hardwareMap);
+    TeleOpDriver Drivetrain;
+    Intake intake;
     boolean TurretReset = false;
-    Localization local = new Localization();
-    Sotm sotm = new Sotm();
-    Shooter shooter = new Shooter(hardwareMap,local,sotm,TurretReset);
+    Localization local;
+    Sotm sotm;
+    Shooter shooter;
     boolean ToIntakeOrNotToIntake = false;
     TeleConstant Constants = new TeleConstant();
 
     @Override
     public void init() {
+        Drivetrain = new TeleOpDriver(hardwareMap);
+        intake = new Intake(hardwareMap);
+        local = new Localization();
+        sotm = new Sotm();
+        shooter = new Shooter(hardwareMap,local,sotm,TurretReset);
 
         Drivetrain.init(hardwareMap, Drivetrain.frontRightMotor, Drivetrain.backRightMotor);
 

@@ -51,13 +51,12 @@ public final class Constants {
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
-
     /** Name "odo" and 4-bar pods as in Localization. Offsets/directions: replace with the Pinpoint Tuner's. */
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("odo");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(-84.0 / 25.4);    // TODO(robot): SDK sample value, measure
-        c.yPodOffset.set(-168.0 / 25.4);   // TODO(robot): SDK sample value, measure
+        c.xPodOffset.set(4.086169445608545);
+        c.yPodOffset.set(-5.071331835168554);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.globalDistanceUnit.set(DistanceUnit.INCH);

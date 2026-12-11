@@ -9,7 +9,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class Shooter {
-    Localization localizer;
+    Compatability localizer;
     Sotm sotm;
 
     // DEFAULT: auto turret aiming, auto flywheel velocity adjustment, auto hood adjustment (desired state for matches)
@@ -108,7 +108,7 @@ public class Shooter {
     }
 
 
-    public Shooter(HardwareMap hardwareMap, Localization localizer, Sotm sotm, boolean reset) {
+    public Shooter(HardwareMap hardwareMap, Compatability localizer, Sotm sotm, boolean reset) {
         flywheelMotor = hardwareMap.get(DcMotorEx.class, "flywheel1");
         flywheelMotor2 = hardwareMap.get(DcMotorEx.class, "flywheel2");
         turretServo = hardwareMap.get(CRServo.class, "turret1");

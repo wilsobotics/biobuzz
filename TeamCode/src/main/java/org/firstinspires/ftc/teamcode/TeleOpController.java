@@ -12,7 +12,7 @@ public class TeleOpController extends OpMode {
     TeleOpDriver Drivetrain;
     Intake intake;
     boolean TurretReset = false;
-    Localization local;
+    Compatability local;
     Sotm sotm;
     Shooter shooter;
     boolean ToIntakeOrNotToIntake = false;
@@ -22,7 +22,7 @@ public class TeleOpController extends OpMode {
     public void init() {
         Drivetrain = new TeleOpDriver(hardwareMap);
         intake = new Intake(hardwareMap);
-        local = new Localization();
+        local = new Compatability();
         sotm = new Sotm();
         shooter = new Shooter(hardwareMap,local,sotm,TurretReset);
 

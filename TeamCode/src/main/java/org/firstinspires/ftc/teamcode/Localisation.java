@@ -34,17 +34,17 @@ public class Localisation {
 
     public double getCurrentActiveCellX(Follower follower) {
         if (follower.pose().y() > 70.75) {
-            return 58.9583333333333333333;
+            return LocalisationConfig.UPPERHIVEX;
         } else {
-            return 58.9583333333333333333;
+            return LocalisationConfig.LOWERHIVEX;
         }
     }
 
     public double getCurrentActiveCellY(Follower follower) {
         if (follower.pose().y() > 70.75) {
-            return 82.5416666666666666667;
+            return LocalisationConfig.UPPERHIVEY;
         } else {
-            return 58.9583333333333333333;
+            return LocalisationConfig.LOWERHIVEY;
         }
     }
 

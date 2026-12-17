@@ -10,7 +10,9 @@ public class TeleOpController extends OpMode {
     boolean turretReset = false;
     Localisation localiser;
     Shooter shooter;
-    boolean ToIntakeOrNotToIntake = false;
+    boolean reverseIntake;
+    boolean toIntakeOrNotToIntake = false;
+    boolean shoot;
 
     @Override
     public void init() {
@@ -30,13 +32,24 @@ public class TeleOpController extends OpMode {
         );
         intake.periodic();
         shooter.periodic();
-        ToIntakeOrNotToIntake = gamepad1.right_bumper;
-        if (ToIntakeOrNotToIntake) {
+
+        toIntakeOrNotToIntake = gamepad1.right_trigger > 0.4;
+        reverseIntake = gamepad1.left_trigger > 0.4;
+        shoot = gamepad1.right_bumper;
+        if (shoot) {
+            intake.shoot();
+        } else if (reverseIntake) {
+            intake.reverse();
+        } else if (toIntakeOrNotToIntake) {
             intake.intake();
-        }
-        if(!ToIntakeOrNotToIntake) {
+        } else {
             intake.stop();
         }
+
+        if (gamepad1.leftBumperWasPressed()) {
+            intake.pivotFlowerIntake();
+        }
+
         if (gamepad1.triangleWasPressed()) {
             localiser.reset(70.5, 70.5, 0);
         }

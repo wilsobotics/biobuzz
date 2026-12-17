@@ -1,34 +1,23 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.pedropathing.drivetrain.Drivetrain;
-import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 @TeleOp(name = "Tele-hopefully-Operational")
 public class TeleOpController extends OpMode {
     TeleOpDriver Drivetrain;
     Intake intake;
-    boolean TurretReset = false;
-    Compatability local;
-    Sotm sotm;
+    boolean turretReset = false;
+    Localisation localiser;
     Shooter shooter;
     boolean ToIntakeOrNotToIntake = false;
-    TeleConstant Constants = new TeleConstant();
 
     @Override
     public void init() {
-        Drivetrain = new TeleOpDriver(hardwareMap);
+        Drivetrain = new TeleOpDriver(hardwareMap, localiser);
         intake = new Intake(hardwareMap);
-        local = new Compatability();
-        sotm = new Sotm();
-        shooter = new Shooter(hardwareMap,local,sotm,TurretReset);
-
-        Drivetrain.init(hardwareMap, Drivetrain.frontRightMotor, Drivetrain.backRightMotor);
-
-
+        localiser = new Localisation(hardwareMap);
+        shooter = new Shooter(hardwareMap, localiser, turretReset);
     }
 
     @Override
@@ -37,20 +26,21 @@ public class TeleOpController extends OpMode {
                 Drivetrain.frontLeftMotor,
                 Drivetrain.frontRightMotor,
                 Drivetrain.backLeftMotor,
-                Drivetrain.backRightMotor, Drivetrain.follower);
+                Drivetrain.backRightMotor
+        );
         intake.periodic();
         shooter.periodic();
-        if(gamepad1.leftBumperWasPressed()) {
+        if(gamepad1.leftBumperWasPressed() || gamepad1.leftBumperWasReleased()) {
             ToIntakeOrNotToIntake = !ToIntakeOrNotToIntake;
         }
-        if(ToIntakeOrNotToIntake) {
+        if (ToIntakeOrNotToIntake) {
             intake.intake();
         }
         if(!ToIntakeOrNotToIntake) {
             intake.stop();
         }
         if (gamepad1.triangleWasPressed()) {
-            Drivetrain.resetHeading(Drivetrain.follower);
+            localiser.reset(70.5, 70.5, 0);
         }
 
         if(gamepad1.dpad_left) {

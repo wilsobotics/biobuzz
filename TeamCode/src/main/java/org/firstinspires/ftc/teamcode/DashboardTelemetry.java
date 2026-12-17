@@ -4,10 +4,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class DashboardTelemetry {
     private static final double ROBOT_SIZE_IN = 18.0;
@@ -91,35 +88,38 @@ public class DashboardTelemetry {
             packet.put("sotm/robotVyInPerSec", shooter.sotm.vyR);
         }
 
-        // Pose, readiness, and field overlay
-        Pose2D pose = null;
-        if (shooter.localizer != null) {
+        // Pose, velocity, active cell, readiness, and field overlay
+        if (shooter.localiser != null) {
             try {
-                pose = shooter.localizer.getPose();
-            } catch (NullPointerException ignored) {
-                pose = null;
-            }
-        }
+                double rx = shooter.localiser.getPositionX();
+                double ry = shooter.localiser.getPositionY();
+                double headingRad = shooter.localiser.getHeading();
+                double vx = shooter.localiser.getVelocityX();
+                double vy = shooter.localiser.getVelocityY();
+                double activeCellX = shooter.localiser.getCurrentActiveCellX();
+                double activeCellY = shooter.localiser.getCurrentActiveCellY();
+                double cellZ = shooter.localiser.getCellZ();
+                double turretGlobalRad = headingRad + turretLocalRad;
+                double targetTurretGlobalRad = headingRad + targetTurretLocalRad;
 
-        if (pose != null) {
-            double rx = pose.getX(DistanceUnit.INCH);
-            double ry = pose.getY(DistanceUnit.INCH);
-            double headingRad = pose.getHeading(AngleUnit.RADIANS);
-            double turretGlobalRad = headingRad + turretLocalRad;
-            double targetTurretGlobalRad = headingRad + targetTurretLocalRad;
+                packet.put("shooter/readyToShoot", shooter.readyToShoot());
+                packet.put("robot/xIn", rx);
+                packet.put("robot/yIn", ry);
+                packet.put("robot/headingDeg", Math.toDegrees(headingRad));
+                packet.put("robot/vxInPerSec", vx);
+                packet.put("robot/vyInPerSec", vy);
+                packet.put("localisation/activeCellXIn", activeCellX);
+                packet.put("localisation/activeCellYIn", activeCellY);
+                packet.put("localisation/cellZIn", cellZ);
+                packet.put("turret/globalAngleDeg", Math.toDegrees(turretGlobalRad));
+                packet.put("turret/targetGlobalAngleDeg", Math.toDegrees(targetTurretGlobalRad));
 
-            packet.put("shooter/readyToShoot", shooter.readyToShoot());
-            packet.put("robot/xIn", rx);
-            packet.put("robot/yIn", ry);
-            packet.put("robot/headingDeg", Math.toDegrees(headingRad));
-            packet.put("turret/globalAngleDeg", Math.toDegrees(turretGlobalRad));
-            packet.put("turret/targetGlobalAngleDeg", Math.toDegrees(targetTurretGlobalRad));
-
-            drawRobotAndTurret(packet.fieldOverlay(), rx, ry, headingRad, turretGlobalRad, targetTurretGlobalRad);
-            if (shooter.sotm != null) {
+                drawRobotAndTurret(packet.fieldOverlay(), rx, ry, headingRad, turretGlobalRad, targetTurretGlobalRad);
                 packet.fieldOverlay()
                         .setFill("#FB8C00")
-                        .fillCircle(shooter.sotm.xG, shooter.sotm.yG, 3.0);
+                        .fillCircle(activeCellX, activeCellY, 3.0);
+            } catch (NullPointerException ignored) {
+                // Localiser follower/pose not yet ready
             }
         }
     }

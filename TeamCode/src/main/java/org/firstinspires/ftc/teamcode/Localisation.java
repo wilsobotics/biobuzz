@@ -3,49 +3,67 @@ package org.firstinspires.ftc.teamcode;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import java.util.Currency;
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 public class Localisation {
-    public double getlocationx(Follower follower) {
+    Follower follower;
+
+    public Localisation(HardwareMap hardwareMap) {
+        follower = Constants.create(hardwareMap);
+    }
+    public double getPositionX() {
         Pose robotPose = follower.pose();
         return robotPose.x();
     }
 
-    public double getlocationy(Follower follower) {
+    public double getPositionY() {
         Pose robotPose = follower.pose();
         return robotPose.y();
     }
 
-    public double getHeading(Follower follower) {
+    public double getHeading() {
         Pose robotPose = follower.pose();
         return Math.toRadians(robotPose.heading());
     }
 
-    public double getVelocityx(Follower follower) {
+    public double getVelocityX() {
         Velocity velocity = follower.velocity();
         return velocity.vx;
     }
 
-    public double getVelocityy(Follower follower) {
+    public double getVelocityY() {
         Velocity velocity = follower.velocity();
         return  velocity.vy;
     }
 
-    public double getCurrentActiveCellX(Follower follower) {
+    public double getCurrentActiveCellX() {
         if (follower.pose().y() > 70.75) {
-            return LocalisationConfig.UPPERHIVEX;
+            return LocalisationConfig.UPPER_CELL_X;
         } else {
-            return LocalisationConfig.LOWERHIVEX;
+            return LocalisationConfig.LOWER_CELL_X;
         }
     }
 
-    public double getCurrentActiveCellY(Follower follower) {
+    public double getCurrentActiveCellY() {
         if (follower.pose().y() > 70.75) {
-            return LocalisationConfig.UPPERHIVEY;
+            return LocalisationConfig.UPPER_CELL_Y;
         } else {
-            return LocalisationConfig.LOWERHIVEY;
+            return LocalisationConfig.LOWER_CELL_Y;
         }
+    }
+
+    public double getCellZ() {
+        return LocalisationConfig.CELL_Z;
+    }
+
+    public void update() {
+        follower.update();
+    }
+
+    public void reset(double x, double y, double heading) {
+        follower.setPose(new Pose(x, y, heading));
     }
 
 }

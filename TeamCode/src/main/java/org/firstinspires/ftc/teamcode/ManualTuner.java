@@ -14,7 +14,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ManualTuner {
+public class  ManualTuner {
     Telemetry telemetry;
     HardwareMap hardwareMap;
     public enum Components {MOTOR, SERVO, CRSERVO}

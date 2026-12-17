@@ -9,9 +9,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class Shooter {
-    Compatability localizer;
-    Sotm sotm;
-
+    Localisation localiser;
     // DEFAULT: auto turret aiming, auto flywheel velocity adjustment, auto hood adjustment (desired state for matches)
     // FLOWER: static turret, flywheel, hood, set to values where shooting from a specific position allows for flower scoring
     // FAILSAFE: static turret, hood, flywheel, all can be manually adjusted.
@@ -32,9 +30,53 @@ public class Shooter {
     public double targetTurretPos;
     public double targetFlywheelVelocity;
     public double hoodAngle;
+    public Sotm sotm = new Sotm();
 
     // converts a hood angle in radians to output servo position
     // clamped for max/min servo positions to stop movement beyond physical limits
+
+    public Shooter(HardwareMap hardwareMap, Localisation localiser, boolean reset) {
+        flywheelMotor = hardwareMap.get(DcMotorEx.class, "flywheel1");
+        flywheelMotor2 = hardwareMap.get(DcMotorEx.class, "flywheel2");
+        turretServo = hardwareMap.get(CRServo.class, "turret1");
+        turretServo2 = hardwareMap.get(CRServo.class, "turret2");
+        turretServo3 = hardwareMap.get(CRServo.class, "turret3");
+        turretEncoder = hardwareMap.get(DcMotorEx.class, "FrontLeft");
+        hoodServo = hardwareMap.get(Servo.class, "hood");
+        flywheelMotor2.setDirection(DcMotorEx.Direction.REVERSE);
+        flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheelMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        flywheelMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        this.localiser = localiser;
+        turretPIDf = new PIDf(
+                ShooterConstants.TURRET_KP,
+                ShooterConstants.TURRET_KI,
+                ShooterConstants.TURRET_KD,
+                ShooterConstants.TURRET_KS,
+                ShooterConstants.TURRET_KV,
+                false,
+                ShooterConstants.TURRET_PID_LOOP_TIME,
+                ShooterConstants.TURRET_KS_DEADBAND,
+                ShooterConstants.TURRET_MAX_I
+        );
+        flywheelPIDf = new PIDf(
+                ShooterConstants.FLYWHEEL_KP,
+                ShooterConstants.FLYWHEEL_KI,
+                ShooterConstants.FLYWHEEL_KD,
+                ShooterConstants.FLYWHEEL_KS,
+                ShooterConstants.FLYWHEEL_KV,
+                true,
+                ShooterConstants.FLYWHEEL_PID_LOOP_TIME,
+                ShooterConstants.FLYWHEEL_KS_DEADBAND,
+                ShooterConstants.FLYWHEEL_MAX_I
+        );
+        state = State.DEFAULT;
+
+        if (reset) {turretZeroPos = turretEncoder.getCurrentPosition();} else {turretZeroPos=0;}
+    }
+
     private double hood_angle_to_pos(double angle) {
         double angleRange = ShooterConstants.HOOD_UPPER_ANGLE - ShooterConstants.HOOD_LOWER_ANGLE;
         // when the lower_angle = upper_angle, set pos to lower limit (avoids division by zero)
@@ -47,7 +89,7 @@ public class Shooter {
     // converts a global target turret angle in radians to a local turret pos
     // applies the robot heading offset to calculate the local angle (relative to the bot not the field)
     private double global_turret_angle_to_local_ticks(double angle) {
-        double local_angle = (angle - localizer.getHeadingRadians())%(2*Math.PI);
+        double local_angle = (angle - localiser.getHeading())%(2*Math.PI);
         if (local_angle > Math.PI) {
             local_angle -= 2*Math.PI;
         } else if (local_angle < -Math.PI) { local_angle += 2 * Math.PI; }
@@ -85,11 +127,10 @@ public class Shooter {
     // returns a boolean that determines if a ball shot is likely to score
     // calculates the straight line distance from the bot to the cell
     public boolean readyToShoot() {
-        Pose2D robot = localizer.getPose();
-        double rx = robot.getX(DistanceUnit.INCH);
-        double ry = robot.getY(DistanceUnit.INCH);
-        double gx = 100; // CHANGE
-        double gy = 100; // CHANGE
+        double rx = localiser.getPositionX();
+        double ry = localiser.getPositionY();
+        double gx = localiser.getCurrentActiveCellX();
+        double gy = localiser.getCurrentActiveCellY();
         double dx = gx - rx;
         double dy = gy - ry;
         double distanceToCell = Math.hypot(dx, dy);
@@ -107,62 +148,18 @@ public class Shooter {
 
     }
 
-
-    public Shooter(HardwareMap hardwareMap, Compatability localizer, Sotm sotm, boolean reset) {
-        flywheelMotor = hardwareMap.get(DcMotorEx.class, "flywheel1");
-        flywheelMotor2 = hardwareMap.get(DcMotorEx.class, "flywheel2");
-        turretServo = hardwareMap.get(CRServo.class, "turret1");
-        turretServo2 = hardwareMap.get(CRServo.class, "turret2");
-        turretServo3 = hardwareMap.get(CRServo.class, "turret3");
-        turretEncoder = hardwareMap.get(DcMotorEx.class, "FrontLeft");
-        hoodServo = hardwareMap.get(Servo.class, "hood");
-        flywheelMotor2.setDirection(DcMotorEx.Direction.REVERSE);
-        flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        flywheelMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        flywheelMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
-        this.localizer = localizer;
-        this.sotm = sotm;
-        turretPIDf = new PIDf(
-                ShooterConstants.TURRET_KP,
-                ShooterConstants.TURRET_KI,
-                ShooterConstants.TURRET_KD,
-                ShooterConstants.TURRET_KS,
-                ShooterConstants.TURRET_KV,
-                false,
-                ShooterConstants.TURRET_PID_LOOP_TIME,
-                ShooterConstants.TURRET_KS_DEADBAND,
-                ShooterConstants.TURRET_MAX_I
-        );
-        flywheelPIDf = new PIDf(
-                ShooterConstants.FLYWHEEL_KP,
-                ShooterConstants.FLYWHEEL_KI,
-                ShooterConstants.FLYWHEEL_KD,
-                ShooterConstants.FLYWHEEL_KS,
-                ShooterConstants.FLYWHEEL_KV,
-                true,
-                ShooterConstants.FLYWHEEL_PID_LOOP_TIME,
-                ShooterConstants.FLYWHEEL_KS_DEADBAND,
-                ShooterConstants.FLYWHEEL_MAX_I
-        );
-        state = State.DEFAULT;
-
-        if (reset) {turretZeroPos = turretEncoder.getCurrentPosition();} else {turretZeroPos=0;}
-    }
-
     public void periodic() {
         if (state != State.OFF) {
             sotm.update(
-                    localizer.getPose().getX(DistanceUnit.INCH),
-                    localizer.getPose().getY(DistanceUnit.INCH),
+                    localiser.getPositionX(),
+                    localiser.getPositionY(),
                     ShooterConstants.SHOOTER_Z,
-                    100, // CHANGE
-                    100, // CHANGE
-                    ShooterConstants.CELL_Z,
-                    0, // ADD METHOD FOR VELOCITY
-                    0, // ADD METHOD FOR VELOCITY
-                    0
+                    localiser.getCurrentActiveCellX(),
+                    localiser.getCurrentActiveCellY(),
+                    localiser.getCellZ(),
+                    localiser.getVelocityX(),
+                    localiser.getPositionY(),
+                    0 // robot is not levitating
 
             );
             flywheelPIDf.setConstants(ShooterConstants.FLYWHEEL_KP,

@@ -8,15 +8,25 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class ManualTunerOpmode extends LinearOpMode {
     ManualTuner tuner;
     TeleOpDriver drive;
+    Localisation localiser;
     @Override
     public void runOpMode() {
-        drive = new TeleOpDriver(hardwareMap);
-        drive.init(hardwareMap, drive.frontRightMotor, drive.backRightMotor);
+        localiser = new Localisation(hardwareMap);
+        drive = new TeleOpDriver(hardwareMap, localiser);
         tuner = new ManualTuner(hardwareMap, telemetry);
         waitForStart();
         while (opModeIsActive()) {
-            drive.drive(gamepad1, drive.frontLeftMotor, drive.frontRightMotor, drive.backLeftMotor, drive.backRightMotor, drive.follower);
-            tuner.loop(gamepad1.rightBumperWasPressed(), gamepad1.leftBumperWasPressed(), gamepad1.dpadRightWasPressed(), gamepad1.dpadLeftWasPressed(), gamepad1.dpadUpWasPressed(), gamepad1.dpadDownWasPressed(), gamepad1.leftStickButtonWasPressed(), gamepad1.rightStickButtonWasPressed());
+            drive.drive(gamepad1, drive.frontLeftMotor, drive.frontRightMotor, drive.backLeftMotor, drive.backRightMotor);
+            tuner.loop(
+                    gamepad1.rightBumperWasPressed(),
+                    gamepad1.leftBumperWasPressed(),
+                    gamepad1.dpadRightWasPressed(),
+                    gamepad1.dpadLeftWasPressed(),
+                    gamepad1.dpadUpWasPressed(),
+                    gamepad1.dpadDownWasPressed(),
+                    gamepad1.leftStickButtonWasPressed(),
+                    gamepad1.rightStickButtonWasPressed()
+            );
             telemetry.update();
         }
     }

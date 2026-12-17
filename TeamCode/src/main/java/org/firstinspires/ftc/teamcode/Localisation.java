@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 public class Localisation {
-    Follower follower;
+    private Follower follower;
 
     public Localisation(HardwareMap hardwareMap) {
         follower = Constants.create(hardwareMap);

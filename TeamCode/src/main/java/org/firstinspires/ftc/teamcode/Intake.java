@@ -72,9 +72,6 @@ public class Intake {
 
     /** Last position written to the door servo; null until it has been written once. */
     private Double lastDoorPosition = null;
-    /** Last position written to the pivot servo; null until it has been written once. */
-    private Double lastPivotPosition = null;
-
     public Intake(HardwareMap hardwareMap) {
         StringBuilder problems = new StringBuilder();
         // Look each device up separately so the fault names the one that is actually wrong.
@@ -153,6 +150,13 @@ public class Intake {
     // =====================================================================
     public void intake()    { setState(IntakeState.INTAKE); }
     public void reverse()   { setState(IntakeState.REVERSE); }
+    public void pivotFlowerIntake() {
+        if (pivot.getPosition() == IntakeConfig.pivotUp) {
+            pivot.setPosition(IntakeConfig.pivotDown);
+        } else {
+            pivot.setPosition(IntakeConfig.pivotUp);
+        }
+    }
     public void stop()      { setState(IntakeState.OFF); }
     public void shoot()     { setState(IntakeState.SHOOT); }
 
@@ -179,11 +183,6 @@ public class Intake {
 
     /** True if a beam break is in the robot configuration (ball counting is on). */
     public boolean hasBeamBreak() { return beamBreak != null; }
-    /** True if the flower intake pivot servo is in the robot configuration. */
-    public boolean hasPivot() { return pivot != null; }
-    /** Should the flower intake be down? Yes whenever the intake is doing anything. */
-    public boolean isPivotDown() { return state != IntakeState.OFF; }
-
     public String getSensorDebug() {
         if (!available) {
             return "unavailable: " + fault;
@@ -301,7 +300,6 @@ public class Intake {
         writeDoor(state == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);
 
         // flower intake: down while the intake is doing anything, up when OFF
-        writePivot(isPivotDown() ? IntakeConfig.pivotDown : IntakeConfig.pivotUp);
     }
 
     /**
@@ -319,19 +317,6 @@ public class Intake {
         }
         lastDoorPosition = position;
         door.setPosition(position);
-    }
-
-    /** Same idea as writeDoor: only send the pivot servo a new position when it changes. */
-    private void writePivot(double position) {
-        if (!available || pivot == null) {
-            return;
-        }
-        if (lastPivotPosition != null
-                && Math.abs(lastPivotPosition - position) < SERVO_POSITION_EPSILON) {
-            return;
-        }
-        lastPivotPosition = position;
-        pivot.setPosition(position);
     }
 
     private static <T> T lookup(HardwareMap hardwareMap, Class<T> type, String name,

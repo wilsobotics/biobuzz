@@ -30,9 +30,7 @@ public class TeleOpController extends OpMode {
         );
         intake.periodic();
         shooter.periodic();
-        if(gamepad1.leftBumperWasPressed() || gamepad1.leftBumperWasReleased()) {
-            ToIntakeOrNotToIntake = !ToIntakeOrNotToIntake;
-        }
+        ToIntakeOrNotToIntake = gamepad1.right_bumper;
         if (ToIntakeOrNotToIntake) {
             intake.intake();
         }

@@ -7,43 +7,40 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class TeleOpController extends OpMode {
     TeleOpDriver Drivetrain;
     Intake intake;
-    boolean turretReset = false;
+    boolean turretReset = true;
     Localisation localiser;
     Shooter shooter;
     boolean reverseIntake;
     boolean toIntakeOrNotToIntake = false;
     boolean shoot;
+    DashboardTelemetry dashboard;
 
     @Override
     public void init() {
+        localiser = new Localisation(hardwareMap);
         Drivetrain = new TeleOpDriver(hardwareMap, localiser);
         intake = new Intake(hardwareMap);
-        localiser = new Localisation(hardwareMap);
         shooter = new Shooter(hardwareMap, localiser, turretReset);
+        dashboard = new DashboardTelemetry(shooter);
     }
 
     @Override
     public void loop() {
-        Drivetrain.drive(gamepad1,
-                Drivetrain.frontLeftMotor,
-                Drivetrain.frontRightMotor,
-                Drivetrain.backLeftMotor,
-                Drivetrain.backRightMotor
-        );
-        intake.periodic();
+        Drivetrain.drive(gamepad1);
         shooter.periodic();
 
-        toIntakeOrNotToIntake = gamepad1.right_trigger > 0.4;
-        reverseIntake = gamepad1.left_trigger > 0.4;
-        shoot = gamepad1.right_bumper;
-        if (shoot) {
-            intake.shoot();
-        } else if (reverseIntake) {
-            intake.reverse();
-        } else if (toIntakeOrNotToIntake) {
-            intake.intake();
+        if (gamepad1.right_trigger > 0.4) {
+            intake.lowerRoller.setPower(IntakeConfig.intakePower);
+            intake.upperRoller.setPower(IntakeConfig.intakePower);
+            intake.door.setPosition(IntakeConfig.doorOpen);
+        } else if (gamepad1.left_trigger > 0.4) {
+            intake.lowerRoller.setPower(-IntakeConfig.intakePower);
+            intake.upperRoller.setPower(-IntakeConfig.intakePower);
+            intake.door.setPosition(IntakeConfig.doorClosed);
         } else {
-            intake.stop();
+            intake.lowerRoller.setPower(0);
+            intake.upperRoller.setPower(0);
+            intake.door.setPosition(IntakeConfig.doorClosed);
         }
 
         if (gamepad1.leftBumperWasPressed()) {
@@ -54,12 +51,20 @@ public class TeleOpController extends OpMode {
             localiser.reset(70.5, 70.5, 0);
         }
 
-        if(gamepad1.dpad_left) {
+        if(gamepad1.dpadLeftWasPressed()) {
             shooter.state = Shooter.State.FLOWER;
         }
-        if(gamepad1.dpad_right) {
+        if(gamepad1.dpadRightWasPressed()) {
             shooter.state = Shooter.State.FAILSAFE;
         }
+        if(gamepad1.dpadUpWasPressed()) {
+            shooter.state = Shooter.State.OFF;
+        }
+        if(gamepad1.squareWasPressed()) {
+            shooter.state = Shooter.State.DEFAULT;
+        }
+        localiser.update();
+        dashboard.update();
 
 
     }

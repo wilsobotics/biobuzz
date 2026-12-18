@@ -52,11 +52,11 @@ public class Intake {
     private static final double SERVO_POSITION_EPSILON = 1e-3;
 
     // ---- hardware (null when the device is missing from the robot configuration) ----
-    private final DcMotorEx lowerRoller;
-    private final DcMotorEx upperRoller;
+    public final DcMotorEx lowerRoller;
+    public final DcMotorEx upperRoller;
     private final DigitalChannel beamBreak;   // optional: null = no ball counting
-    private final Servo door;
-    private final Servo pivot;                // optional: null = no flower intake servo
+    public final Servo door;
+    public final Servo pivot;                // optional: null = no flower intake servo
 
     // ---- health ----
     private boolean available = false;

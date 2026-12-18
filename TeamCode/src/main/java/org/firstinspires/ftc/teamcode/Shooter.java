@@ -41,7 +41,7 @@ public class Shooter {
         turretServo = hardwareMap.get(CRServo.class, "turret1");
         turretServo2 = hardwareMap.get(CRServo.class, "turret2");
         turretServo3 = hardwareMap.get(CRServo.class, "turret3");
-        turretEncoder = hardwareMap.get(DcMotorEx.class, "FrontLeft");
+        turretEncoder = hardwareMap.get(DcMotorEx.class, "FrontLeftMotor");
         hoodServo = hardwareMap.get(Servo.class, "hood");
         flywheelMotor2.setDirection(DcMotorEx.Direction.REVERSE);
         flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -158,7 +158,7 @@ public class Shooter {
                     localiser.getCurrentActiveCellY(),
                     localiser.getCellZ(),
                     localiser.getVelocityX(),
-                    localiser.getPositionY(),
+                    localiser.getVelocityY(),
                     0 // robot is not levitating
 
             );

@@ -16,7 +16,10 @@ public class ManualTunerOpmode extends LinearOpMode {
         tuner = new ManualTuner(hardwareMap, telemetry);
         waitForStart();
         while (opModeIsActive()) {
-            drive.drive(gamepad1, drive.frontLeftMotor, drive.frontRightMotor, drive.backLeftMotor, drive.backRightMotor);
+            drive.drive(gamepad1);
+            telemetry.addData("yaw", localiser.getHeading());
+            telemetry.addData("x", localiser.getPositionX());
+            telemetry.addData("y", localiser.getPositionY());
             tuner.loop(
                     gamepad1.rightBumperWasPressed(),
                     gamepad1.leftBumperWasPressed(),
@@ -28,6 +31,7 @@ public class ManualTunerOpmode extends LinearOpMode {
                     gamepad1.rightStickButtonWasPressed()
             );
             telemetry.update();
+            localiser.update();
         }
     }
 }

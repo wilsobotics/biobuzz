@@ -12,6 +12,7 @@ public class Localisation {
 
     public Localisation(HardwareMap hardwareMap) {
         follower = Constants.create(hardwareMap);
+        follower.setHeading(0);
     }
     public double getPositionX() {
         Pose robotPose = follower.pose();
@@ -25,7 +26,7 @@ public class Localisation {
 
     public double getHeading() {
         Pose robotPose = follower.pose();
-        return Math.toRadians(robotPose.heading());
+        return robotPose.heading();
     }
 
     public double getVelocityX() {

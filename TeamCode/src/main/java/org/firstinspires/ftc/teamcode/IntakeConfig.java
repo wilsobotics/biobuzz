@@ -17,7 +17,7 @@ import com.acmerobotics.dashboard.config.Config;
  * HOW TO TUNE LIVE:
  *   1. Robot on, laptop on the Control Hub Wi-Fi, open http://192.168.43.1:8080/dash
  *   2. Start your TeleOp (the intake only moves while an OpMode is running).
- *   3. Configuration panel -> IntakeConfig -> change a value -> press Enter. It applies right away.
+ *   3. Configuration panel -> IntakeConfig -> change a value -> press Enter. Powers and door positions apply on the next intake command.
  *   4. Dashboard changes are LOST on restart. Copy the numbers you like into this file and redeploy.
  *
  * Each setting below says "IF <this happens> -> <change this>".

@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import java.nio.charset.CharacterCodingException;
 
 public class PIDf {
     ElapsedTime time = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
@@ -8,18 +12,21 @@ public class PIDf {
     double current_error = 0;
     double kP, kI, kD, kS, kV, kS_deadband;
     double loopTime, previous_time, previous_state;
-    boolean velocityController;
     boolean firstRun = false;
     double max_dt = 100;
-    public PIDf(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband, double max_i) {setConstants(P,I,D,S,V,velocityController,loopTime,kS_deadband, max_i);reset();}
-    public void setConstants(double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband, double max_i) {
+    VoltageSensor voltageSensor;
+    public PIDf(HardwareMap hardwareMap, double P, double I, double D, double S, double V, boolean velocityController, double loopTime, double kS_deadband, double max_i) {
+        setConstants(P,I,D,S,V,loopTime,kS_deadband, max_i);
+        reset();
+        voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
+    }
+    public void setConstants(double P, double I, double D, double S, double V, double loopTime, double kS_deadband, double max_i) {
         kP = P;
         kI = I;
         kD = D;
         kS = S;
         kV = V;
         this.loopTime = loopTime;
-        this.velocityController = velocityController;
         this.kS_deadband = kS_deadband;
         this.max_i = max_i;
     }
@@ -59,26 +66,23 @@ public class PIDf {
         }
     }
 
-    public double FF(double desired_state) {
+    public double FF(double desired_state, double desired_velocity) {
         double v;
         double s;
-        if (Math.abs(current_error) < kS_deadband || velocityController) {
+        if (Math.abs(current_error) < kS_deadband) {
             s = 0;
         } else {
             s = Math.signum(current_error) * kS;
         }
-        if (velocityController) {
-            v = desired_state * kV;
-        } else {
-            v = 0;
-        }
+        v = desired_velocity * kV;
+
 
         return s + v;
     }
 
-    public double output(double current_state, double desired_state) {
+    public double output(double current_state, double desired_state, double desired_velocity) {
         previous_PID_output = PID(current_state, desired_state);
-        return previous_PID_output + FF(desired_state);
+        return (previous_PID_output + FF(desired_state, desired_velocity)) * ShooterConstants.NORMAL_BATTERY_VOLTAGE / voltageSensor.getVoltage();
     }
 
     public void reset() {

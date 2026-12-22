@@ -59,6 +59,10 @@ public class Localisation {
         return LocalisationConfig.CELL_Z;
     }
 
+    public double getHeadingVelocity() {
+        return follower.velocity().omega;
+    }
+
     public void update() {
         follower.update();
     }

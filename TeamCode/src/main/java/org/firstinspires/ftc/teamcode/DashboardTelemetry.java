@@ -7,6 +7,7 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 public class DashboardTelemetry {
+    private static final double FIELD_CENTER_IN = 70.75;
     private static final double ROBOT_SIZE_IN = 18.0;
     private static final double TURRET_LINE_LENGTH_IN = 24.0;
 
@@ -114,10 +115,28 @@ public class DashboardTelemetry {
                 packet.put("turret/globalAngleDeg", Math.toDegrees(turretGlobalRad));
                 packet.put("turret/targetGlobalAngleDeg", Math.toDegrees(targetTurretGlobalRad));
 
-                drawRobotAndTurret(packet.fieldOverlay(), rx, ry, headingRad, turretGlobalRad, targetTurretGlobalRad);
+                double dashRx = pedroToDashX(ry);
+                double dashRy = pedroToDashY(rx);
+                double dashHeadingRad = pedroToDashAngle(headingRad);
+                double dashTurretGlobalRad = pedroToDashAngle(turretGlobalRad);
+                double dashTargetTurretGlobalRad = pedroToDashAngle(targetTurretGlobalRad);
+                double dashCellX = pedroToDashX(activeCellY);
+                double dashCellY = pedroToDashY(activeCellX);
+
+                drawRobotAndTurret(
+                        packet.fieldOverlay(),
+                        dashRx,
+                        dashRy,
+                        dashHeadingRad,
+                        dashTurretGlobalRad,
+                        dashTargetTurretGlobalRad
+                );
                 packet.fieldOverlay()
                         .setFill("#FB8C00")
-                        .fillCircle(activeCellX, activeCellY, 3.0);
+                        .fillCircle(dashCellX, dashCellY, 3.0)
+                        .setStroke("#FFFFFF")
+                        .setStrokeWidth(1)
+                        .strokeCircle(dashCellX, dashCellY, 3.0);
             } catch (NullPointerException ignored) {
                 // Localiser follower/pose not yet ready
             }
@@ -174,5 +193,19 @@ public class DashboardTelemetry {
                 ry + TURRET_LINE_LENGTH_IN * Math.sin(turretGlobalRad)
         );
         field.setFill("#E53935").fillCircle(rx, ry, 1.5);
+    }
+
+    // Pedro field: origin (0, 0) bottom-left, center (70.75, 70.75), +x right, +y up, 0 rad right (CCW+).
+    // FTC Dashboard canvas: origin (0, 0) center, +x up, +y left, 0 rad up (CCW+).
+    private static double pedroToDashX(double pedroY) {
+        return pedroY - FIELD_CENTER_IN;
+    }
+
+    private static double pedroToDashY(double pedroX) {
+        return FIELD_CENTER_IN - pedroX;
+    }
+
+    private static double pedroToDashAngle(double pedroRad) {
+        return pedroRad - Math.PI / 2.0;
     }
 }

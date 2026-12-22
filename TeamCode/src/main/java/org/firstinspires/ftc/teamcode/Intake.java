@@ -46,7 +46,7 @@ public class Intake {
     private static final String UPPER_MOTOR_NAME = "upperIntake";
     private static final String BEAM_BREAK_NAME = "beamBreak";
     private static final String DOOR_SERVO_NAME = "door";
-    private static final String PIVOT_SERVO_NAME = "intakePivot";   // optional
+    private static final String PIVOT_SERVO_NAME = "flower";   // optional
 
     /** Servo positions closer together than this are treated as the same position. */
     private static final double SERVO_POSITION_EPSILON = 1e-3;

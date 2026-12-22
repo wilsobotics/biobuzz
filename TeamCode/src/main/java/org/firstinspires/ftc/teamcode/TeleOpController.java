@@ -22,6 +22,7 @@ public class TeleOpController extends OpMode {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap, localiser, turretReset);
         dashboard = new DashboardTelemetry(shooter);
+        localiser.reset(72.0, 8.0, 0.0);
     }
 
     @Override
@@ -29,13 +30,17 @@ public class TeleOpController extends OpMode {
         Drivetrain.drive(gamepad1);
         shooter.periodic();
 
-        if (gamepad1.right_trigger > 0.4) {
+        if (gamepad1.right_bumper) {
             intake.lowerRoller.setPower(IntakeConfig.intakePower);
-            intake.upperRoller.setPower(IntakeConfig.intakePower);
+            intake.upperRoller.setPower(-IntakeConfig.intakePower);
             intake.door.setPosition(IntakeConfig.doorOpen);
+        } else if (gamepad1.right_trigger > 0.4) {
+            intake.lowerRoller.setPower(IntakeConfig.intakePower);
+            intake.upperRoller.setPower(-IntakeConfig.intakePower);
+            intake.door.setPosition(IntakeConfig.doorClosed);
         } else if (gamepad1.left_trigger > 0.4) {
             intake.lowerRoller.setPower(-IntakeConfig.intakePower);
-            intake.upperRoller.setPower(-IntakeConfig.intakePower);
+            intake.upperRoller.setPower(IntakeConfig.intakePower);
             intake.door.setPosition(IntakeConfig.doorClosed);
         } else {
             intake.lowerRoller.setPower(0);

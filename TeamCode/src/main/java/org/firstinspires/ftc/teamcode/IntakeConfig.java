@@ -31,7 +31,7 @@ public class IntakeConfig {
     // Speed while collecting balls.
     //   IF balls bounce off / don't get pulled in  -> RAISE it (max 1.0)
     //   IF balls get flung around or jam           -> LOWER it
-    public static double intakePower = 0.8;
+    public static double intakePower = 0.9;
 
     // Slow hold once the robot is full.
     //   IF balls get squished or the rollers jam   -> LOWER it
@@ -41,12 +41,12 @@ public class IntakeConfig {
     // Speed when spitting everything out (reverse button). Must be negative.
     //   IF balls don't come out                    -> make it MORE negative (toward -1.0)
     //   IF balls shoot out too hard                -> make it LESS negative (toward 0)
-    public static double reversePower = -0.8;
+    public static double reversePower = -0.9;
 
     // Lower roller backwards to spit out an extra (5th) ball. Must be negative.
     //   IF the extra ball doesn't leave            -> make it MORE negative, or raise ejectTimeSeconds
     //   IF it also kicks out a ball you wanted     -> make it LESS negative
-    public static double ejectPower = -0.8;
+    public static double ejectPower = -1.0;
 
     // Speed when feeding balls into the flywheel.
     //   IF shots are inconsistent / balls hit the flywheel too fast -> LOWER it
@@ -59,12 +59,12 @@ public class IntakeConfig {
 
     // Position that lets balls into the flywheel (used only while shooting).
     //   IF balls get stuck on the door while shooting -> move it further from doorClosed
-    public static double doorOpen = 0.5;
+    public static double doorOpen = 0.1;
 
     // Position that blocks the flywheel.
     //   IF balls leak into the flywheel while intaking -> move it further from doorOpen
     //   IF the servo buzzes/strains when closed        -> move it slightly toward doorOpen
-    public static double doorClosed = 0.0;
+    public static double doorClosed = 0.35;
 
     // =====================================================================
     // FLOWER INTAKE PIVOT SERVO POSITIONS (0.0 to 1.0)
@@ -74,14 +74,14 @@ public class IntakeConfig {
     // Stowed position (intake stopped).
     //   IF it sticks out of the robot when stopped -> move it further from pivotDown
     //   IF the servo buzzes/strains when up        -> move it slightly toward pivotDown
-    public static double pivotUp = 0.0;
+    public static double pivotUp = 0.05;
 
     // Collecting position. Must NOT be all the way down - fully down, it doesn't grab balls.
     // Start a bit above the floor and change it in small steps (about 0.02).
     //   IF it doesn't reach the balls               -> move it toward the floor (small steps)
     //   IF it scrapes the floor / doesn't grab      -> move it away from the floor
     //   IF the pivot swings the WRONG WAY           -> swap the pivotUp and pivotDown numbers
-    public static double pivotDown = 0.5;
+    public static double pivotDown = 0.45;
 
     // =====================================================================
     // COUNTING / TIMING
@@ -111,7 +111,7 @@ public class IntakeConfig {
     public static boolean beamActiveLow = true;
 
     //   IF the lower roller spins the wrong way (pushes balls out while intaking) -> flip true/false
-    public static boolean lowerReversed = true;
+    public static boolean lowerReversed = false;
 
     //   IF the upper roller spins the wrong way -> flip true/false
     public static boolean upperReversed = false;

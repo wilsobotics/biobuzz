@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
@@ -48,9 +49,9 @@ public class Shooter {
         flywheelMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheelMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
         this.localiser = localiser;
         turretPIDf = new PIDf(
+                hardwareMap,
                 ShooterConstants.TURRET_KP,
                 ShooterConstants.TURRET_KI,
                 ShooterConstants.TURRET_KD,
@@ -62,6 +63,7 @@ public class Shooter {
                 ShooterConstants.TURRET_MAX_I
         );
         flywheelPIDf = new PIDf(
+                hardwareMap,
                 ShooterConstants.FLYWHEEL_KP,
                 ShooterConstants.FLYWHEEL_KI,
                 ShooterConstants.FLYWHEEL_KD,
@@ -83,7 +85,7 @@ public class Shooter {
         if (Math.abs(angleRange) < 1e-9) {
             return ShooterConstants.HOOD_LOWER_POS;
         }
-        return Math.max(ShooterConstants.HOOD_LOWER_POS, Math.min(ShooterConstants.HOOD_UPPER_POS, ShooterConstants.HOOD_LOWER_POS + (angle - ShooterConstants.HOOD_LOWER_ANGLE) * ((ShooterConstants.HOOD_UPPER_POS - ShooterConstants.HOOD_LOWER_POS) / (ShooterConstants.HOOD_UPPER_ANGLE - ShooterConstants.HOOD_LOWER_ANGLE))));
+        return Math.max(ShooterConstants.HOOD_UPPER_POS, Math.min(ShooterConstants.HOOD_LOWER_POS, ShooterConstants.HOOD_LOWER_POS + (angle - ShooterConstants.HOOD_LOWER_ANGLE) * ((ShooterConstants.HOOD_UPPER_POS - ShooterConstants.HOOD_LOWER_POS) / (ShooterConstants.HOOD_UPPER_ANGLE - ShooterConstants.HOOD_LOWER_ANGLE))));
     }
 
     // converts a global target turret angle in radians to a local turret pos
@@ -167,7 +169,6 @@ public class Shooter {
                     ShooterConstants.FLYWHEEL_KD,
                     ShooterConstants.FLYWHEEL_KS,
                     ShooterConstants.FLYWHEEL_KV,
-                    true,
                     ShooterConstants.FLYWHEEL_PID_LOOP_TIME,
                     ShooterConstants.FLYWHEEL_KS_DEADBAND,
                     ShooterConstants.FLYWHEEL_MAX_I
@@ -178,7 +179,6 @@ public class Shooter {
                     ShooterConstants.TURRET_KD,
                     ShooterConstants.TURRET_KS,
                     ShooterConstants.TURRET_KV,
-                    false,
                     ShooterConstants.TURRET_PID_LOOP_TIME,
                     ShooterConstants.TURRET_KS_DEADBAND,
                     ShooterConstants.TURRET_MAX_I
@@ -202,8 +202,8 @@ public class Shooter {
                     break;
             }
             hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
-            setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity));
-            setTurretPower(turretPIDf.output(turret_current_ticks(), targetTurretPos));
+            setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity, targetFlywheelVelocity));
+            setTurretPower(turretPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity()));
         } else {
             setFlywheelPower(0.0);
             setTurretPower(0.0);

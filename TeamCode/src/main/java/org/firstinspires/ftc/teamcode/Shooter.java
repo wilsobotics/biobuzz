@@ -32,6 +32,7 @@ public class Shooter {
     public double targetFlywheelVelocity;
     public double hoodAngle;
     public Sotm sotm = new Sotm();
+    public Pwm turretPwm;
 
     // converts a hood angle in radians to output servo position
     // clamped for max/min servo positions to stop movement beyond physical limits
@@ -74,6 +75,8 @@ public class Shooter {
                 ShooterConstants.FLYWHEEL_KS_DEADBAND,
                 ShooterConstants.FLYWHEEL_MAX_I
         );
+        turretPwm = new Pwm(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER);
+
         state = State.DEFAULT;
 
         if (reset) {turretZeroPos = turretEncoder.getCurrentPosition();} else {turretZeroPos=0;}
@@ -121,8 +124,8 @@ public class Shooter {
         flywheelMotor2.setPower(power);
     }
 
-    public double velocityToTicks(double pitch, double velocity) {
-        return velocity; // TO FIND VIA 3d regression (might explore smoothing splines if data is bad)
+    public double velocityToTicks(double velocity) {
+        return ShooterConstants.VELOCITY_TO_RPM_M*velocity + ShooterConstants.VELOCITY_TO_RPM_C;
     }
 
 
@@ -183,6 +186,7 @@ public class Shooter {
                     ShooterConstants.TURRET_KS_DEADBAND,
                     ShooterConstants.TURRET_MAX_I
             );
+            turretPwm.config(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER);
 
             switch (state) {
                 case FLOWER:
@@ -197,13 +201,13 @@ public class Shooter {
                     break;
                 default:
                     targetTurretPos = clamp_turret_ticks(global_turret_angle_to_local_ticks(sotm.yaw()));
-                    targetFlywheelVelocity = velocityToTicks(sotm.pitch(), sotm.velocity());
+                    targetFlywheelVelocity = velocityToTicks(sotm.velocity());
                     hoodAngle = sotm.pitch();
                     break;
             }
             hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
             setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity, targetFlywheelVelocity));
-            setTurretPower(turretPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity()));
+            setTurretPower(turretPwm.update(turretPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity())));
         } else {
             setFlywheelPower(0.0);
             setTurretPower(0.0);

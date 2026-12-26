@@ -73,7 +73,7 @@ public class DashboardTelemetry {
             packet.put("sotm/yawDeg", Math.toDegrees(shooter.sotm.yaw()));
             packet.put("sotm/pitchDeg", Math.toDegrees(shooter.sotm.pitch()));
             packet.put("sotm/velocityInPerSec", shooter.sotm.velocity());
-            packet.put("sotm/targetFlywheelVelocity", shooter.velocityToTicks(shooter.sotm.pitch(), shooter.sotm.velocity()));
+            packet.put("sotm/targetFlywheelVelocity", shooter.velocityToTicks(shooter.sotm.velocity()));
             packet.put("sotm/distanceIn", sotmDist);
             packet.put("sotm/staticYawDeg", Math.toDegrees(shooter.sotm.staticFieldYaw()));
             if (sotmDist > 1e-6) {

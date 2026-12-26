@@ -22,7 +22,7 @@ public class TeleOpController extends OpMode {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap, localiser, turretReset);
         dashboard = new DashboardTelemetry(shooter);
-        localiser.reset(72.0, 8.0, 0.0);
+        localiser.reset(0.0, 0.0, 0.0);
     }
 
     @Override

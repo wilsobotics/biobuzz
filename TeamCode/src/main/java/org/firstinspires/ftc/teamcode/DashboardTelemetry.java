@@ -12,11 +12,53 @@ public class DashboardTelemetry {
     private static final double TURRET_LINE_LENGTH_IN = 24.0;
 
     private final Shooter shooter;
+    private final Intake intake;
     private final FtcDashboard dashboard;
 
     public DashboardTelemetry(Shooter shooter) {
+        this(shooter, null);
+    }
+
+    public DashboardTelemetry(Shooter shooter, Intake intake) {
         this.shooter = shooter;
+        this.intake = intake;
         this.dashboard = FtcDashboard.getInstance();
+    }
+
+    private void populateIntake(TelemetryPacket packet) {
+        if (intake == null) {
+            return;
+        }
+        packet.put("intake/available", intake.isAvailable());
+        packet.put("intake/fault", intake.getFault());
+        packet.put("intake/state", intake.getState() != null ? intake.getState().name() : "NULL");
+        packet.put("intake/ballCount", intake.getBallCount());
+        packet.put("intake/maxBalls", IntakeConfig.maxBalls);
+        packet.put("intake/isFull", intake.isFull());
+        packet.put("intake/hasBeamBreak", intake.hasBeamBreak());
+        packet.put("intake/beamBroken", intake.isBeamBroken());
+
+        // Rollers only run a velocity target while shooting; otherwise it is plain power (target shown as 0).
+        boolean shooting = intake.getState() == Intake.IntakeState.SHOOT;
+
+        if (intake.lowerRoller != null) {
+            packet.put("intake/lower/power", intake.lowerRoller.getPower());
+            packet.put("intake/lower/velocity", intake.lowerRoller.getVelocity());
+            packet.put("intake/lower/targetVelocity", shooting ? IntakeConfig.lowerShootPower * IntakeConfig.lowerMaxVelocity : 0.0);
+            packet.put("intake/lower/currentAmps", intake.lowerRoller.getCurrent(CurrentUnit.AMPS));
+        }
+        if (intake.upperRoller != null) {
+            packet.put("intake/upper/power", intake.upperRoller.getPower());
+            packet.put("intake/upper/velocity", intake.upperRoller.getVelocity());
+            packet.put("intake/upper/targetVelocity", shooting ? -IntakeConfig.upperShootPower * IntakeConfig.upperMaxVelocity : 0.0);
+            packet.put("intake/upper/currentAmps", intake.upperRoller.getCurrent(CurrentUnit.AMPS));
+        }
+        if (intake.door != null) {
+            packet.put("intake/doorPos", intake.door.getPosition());
+        }
+        if (intake.pivot != null) {
+            packet.put("intake/pivotPos", intake.pivot.getPosition());
+        }
     }
 
     public void update() {
@@ -28,7 +70,11 @@ public class DashboardTelemetry {
     }
 
     public void populate(TelemetryPacket packet) {
-        if (shooter == null || packet == null) {
+        if (packet == null) {
+            return;
+        }
+        populateIntake(packet);
+        if (shooter == null) {
             return;
         }
 

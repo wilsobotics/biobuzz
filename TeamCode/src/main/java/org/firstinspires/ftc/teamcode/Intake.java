@@ -154,4 +154,6 @@ public class Intake {
     public boolean hasBeamBreak()  { return beamBreak != null; }
     public boolean isAvailable()   { return fault.isEmpty(); }
     public String getFault()       { return fault; }
+    public PIDf getLowerPidf()     { return lowerPidf; }   // null when the intake is unavailable
+    public PIDf getUpperPidf()     { return upperPidf; }
 }

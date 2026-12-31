@@ -46,8 +46,10 @@ public class Intake {
         if (beamBreak != null) beamBreak.setMode(DigitalChannel.Mode.INPUT);
         if (!isAvailable()) return;
 
-        lowerPidf = newPidf(hw);
-        upperPidf = newPidf(hw);
+        lowerPidf = new PIDf(hw, IntakeConfig.lowerKP, IntakeConfig.lowerKI, IntakeConfig.lowerKD, IntakeConfig.lowerKS, IntakeConfig.lowerKV,
+                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        upperPidf = new PIDf(hw, IntakeConfig.upperKP, IntakeConfig.upperKI, IntakeConfig.upperKD, IntakeConfig.upperKS, IntakeConfig.upperKV,
+                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
         lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // our PIDf does the work, not the hub's
         upperRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lowerRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -88,14 +90,17 @@ public class Intake {
     // Saves the wanted speeds. Positive = balls go in.
     // The rollers face each other, so the upper one spins the opposite way.
     private void setRollers(double lower, double upper) {
-        lowerTarget = lower * IntakeConfig.maxVelocity;
-        upperTarget = -upper * IntakeConfig.maxVelocity;
+        lowerTarget = lower * IntakeConfig.lowerMaxVelocity;
+        upperTarget = -upper * IntakeConfig.upperMaxVelocity;
     }
 
     // ---- PIDf ----
-    private PIDf newPidf(HardwareMap hw) {
-        return new PIDf(hw, IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, IntakeConfig.kS, IntakeConfig.kV,
-                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+    // Loads the latest numbers, so dashboard changes work straight away. Each roller has its own.
+    private void updateConstants() {
+        lowerPidf.setConstants(IntakeConfig.lowerKP, IntakeConfig.lowerKI, IntakeConfig.lowerKD, IntakeConfig.lowerKS, IntakeConfig.lowerKV,
+                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        upperPidf.setConstants(IntakeConfig.upperKP, IntakeConfig.upperKI, IntakeConfig.upperKD, IntakeConfig.upperKS, IntakeConfig.upperKV,
+                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
     }
 
     // Reads one roller's speed and gives it the power it needs to reach the target.
@@ -105,8 +110,6 @@ public class Intake {
             motor.setPower(0);
             return;
         }
-        pidf.setConstants(IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, IntakeConfig.kS, IntakeConfig.kV,
-                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
         motor.setPower(pidf.output(motor.getVelocity(), target, target));
     }
 
@@ -134,6 +137,7 @@ public class Intake {
             default:   // OFF, REVERSE, SHOOT: nothing automatic
         }
 
+        updateConstants();
         runRoller(lowerRoller, lowerPidf, lowerTarget);
         runRoller(upperRoller, upperPidf, upperTarget);
     }

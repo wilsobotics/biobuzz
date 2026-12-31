@@ -25,7 +25,7 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class IntakeConfig {
     // =====================================================================
-    // ROLLER SPEEDS (-1.0 to 1.0) - fraction of maxVelocity, held by the PIDF below.
+    // ROLLER SPEEDS (-1.0 to 1.0) - fraction of each roller's own top speed, held by the PIDF below.
     // =====================================================================
 
     // Speed while collecting balls.
@@ -56,35 +56,39 @@ public class IntakeConfig {
 
     // =====================================================================
     // VELOCITY PIDF (uses PIDf.java) - needs an encoder cable on BOTH roller motors.
-    // Tune in this order: maxVelocity, kV, kP. These apply straight away from the dashboard,
-    // except maxVelocity, which applies on the next intake command.
+    // Each roller has its own numbers. Tune one roller at a time: MaxVelocity, then KV, then KP.
     // All of these are starting guesses. Don't copy the flywheel's numbers.
+    //
+    // MaxVelocity: that roller's top speed in ticks/s at full power. Applies on the next intake command.
+    // KV: main guess, power for each 1 tick/s of speed. Start at 1 / MaxVelocity.
+    //   IF the roller always runs too slow -> RAISE it, too fast -> LOWER it
+    // KP: extra power for each 1 tick/s the roller is off target.
+    //   IF it is slow to recover after a ball hits it       -> RAISE it
+    //   IF it buzzes or its speed jumps up and down         -> LOWER it
+    // KI, KD: usually stay 0. KI is per millisecond, so use tiny numbers (about 0.0000005).
+    // KS: fixed push against friction.
     // =====================================================================
 
-    // Top speed in ticks/s at full power. Use the SLOWER roller's number.
-    public static double maxVelocity = 2800;
+    // ---- lower roller ----
+    public static double lowerMaxVelocity = 2800;
+    public static double lowerKV = 0.00036;
+    public static double lowerKP = 0.0005;
+    public static double lowerKI = 0;
+    public static double lowerKD = 0;
+    public static double lowerKS = 0;
 
-    // Main guess: power for each 1 tick/s of speed. Start at 1 / maxVelocity.
-    //   IF the rollers always run too slow -> RAISE it
-    //   IF the rollers always run too fast -> LOWER it
-    public static double kV = 0.00036;
+    // ---- upper roller ----
+    public static double upperMaxVelocity = 2800;
+    public static double upperKV = 0.00036;
+    public static double upperKP = 0.0005;
+    public static double upperKI = 0;
+    public static double upperKD = 0;
+    public static double upperKS = 0;
 
-    // Extra power for each 1 tick/s the roller is off target.
-    //   IF the roller is slow to recover after a ball hits it -> RAISE it
-    //   IF the roller buzzes or its speed jumps up and down   -> LOWER it
-    public static double kP = 0.0005;
-
-    // Usually stay 0. kI is per millisecond, so use tiny numbers (about 0.0000005).
-    public static double kI = 0;
-    public static double kD = 0;
-    public static double maxI = 0.1;         // most power kI is allowed to add
-
-    // Fixed push against friction. Switched off within kSDeadband ticks/s of the target.
-    public static double kS = 0;
-    public static double kSDeadband = 50;
-
-    // Milliseconds between PID updates.
-    public static double pidLoopTime = 20;
+    // ---- shared by both ----
+    public static double maxI = 0.1;         // most power KI is allowed to add
+    public static double kSDeadband = 50;    // KS switches off within this many ticks/s of the target
+    public static double pidLoopTime = 20;   // milliseconds between PID updates
 
     // =====================================================================
     // DOOR SERVO POSITIONS (0.0 to 1.0)

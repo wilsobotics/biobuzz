@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-// intake() / reverse() / shoot() / stop(): call ONCE, the motors keep running until the next command.
-// periodic(): call every loop. Beam break only: counts balls, holds when full, ejects extras.
+// intake() / reverse() / shoot() / stop(): call ONCE to choose what the rollers should do.
+// periodic(): MUST be called every loop. Counts balls and runs the PIDf that holds the roller speeds.
 // pivotFlowerIntake(): toggles the flower intake up/down, separate from the rollers.
 // Settings live in IntakeConfig. If a motor or the door is missing, the commands do nothing (see getFault()).
 public class Intake {
@@ -21,6 +21,9 @@ public class Intake {
     public final Servo pivot;                  // optional
     private final DigitalChannel beamBreak;    // optional: no beam break = no ball counting
     private final String fault;                // empty when healthy
+
+    private PIDf lowerPidf, upperPidf;         // one each: a ball can slow one roller and not the other
+    private double lowerTarget, upperTarget;   // wanted speeds in ticks/s
 
     private IntakeState state = IntakeState.OFF;
     private int ballCount = 0;
@@ -43,6 +46,10 @@ public class Intake {
         if (beamBreak != null) beamBreak.setMode(DigitalChannel.Mode.INPUT);
         if (!isAvailable()) return;
 
+        lowerPidf = newPidf(hw);
+        upperPidf = newPidf(hw);
+        lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // our PIDf does the work, not the hub's
+        upperRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lowerRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         upperRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         lowerRoller.setDirection(IntakeConfig.lowerReversed ? Direction.REVERSE : Direction.FORWARD);
@@ -61,7 +68,7 @@ public class Intake {
         pivot.setPosition(pivot.getPosition() == IntakeConfig.pivotUp ? IntakeConfig.pivotDown : IntakeConfig.pivotUp);
     }
 
-    // Sets the motors and door once for the new state.
+    // Sets the roller targets and door once for the new state.
     public void setState(IntakeState s) {
         if (!isAvailable()) return;
         if (s == IntakeState.SHOOT) ballCount = 0;                          // shooting empties the intake
@@ -78,22 +85,35 @@ public class Intake {
         door.setPosition(s == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);
     }
 
-    // Positive = balls go in. The rollers face each other, so the upper one spins the opposite way.
+    // Saves the wanted speeds. Positive = balls go in.
+    // The rollers face each other, so the upper one spins the opposite way.
     private void setRollers(double lower, double upper) {
-        setSpeed(lowerRoller, lower);
-        setSpeed(upperRoller, -upper);
+        lowerTarget = lower * IntakeConfig.maxVelocity;
+        upperTarget = -upper * IntakeConfig.maxVelocity;
     }
 
-    // Spins one roller at a fraction (-1 to 1) of maxVelocity. The hub's PIDF holds the speed by itself.
-    private void setSpeed(DcMotorEx motor, double fraction) {
-        double f = 32767 / IntakeConfig.maxVelocity;   // 32767 = full power inside the hub
-        motor.setVelocityPIDFCoefficients(IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, f);
-        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        motor.setVelocity(fraction * IntakeConfig.maxVelocity);
+    // ---- PIDf ----
+    private PIDf newPidf(HardwareMap hw) {
+        return new PIDf(hw, IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, IntakeConfig.kS, IntakeConfig.kV,
+                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
     }
 
-    // ---- beam break: call every loop ----
+    // Reads one roller's speed and gives it the power it needs to reach the target.
+    private void runRoller(DcMotorEx motor, PIDf pidf, double target) {
+        if (target == 0) {
+            pidf.reset();
+            motor.setPower(0);
+            return;
+        }
+        pidf.setConstants(IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, IntakeConfig.kS, IntakeConfig.kV,
+                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        motor.setPower(pidf.output(motor.getVelocity(), target, target));
+    }
+
+    // ---- call every loop ----
     public void periodic() {
+        if (!isAvailable()) return;
+
         boolean inBeam = isBeamBroken();
         boolean arrived = inBeam && !ballWasInBeam && countTimer.seconds() > IntakeConfig.countCooldownSeconds;
         ballWasInBeam = inBeam;
@@ -113,6 +133,9 @@ public class Intake {
                 break;
             default:   // OFF, REVERSE, SHOOT: nothing automatic
         }
+
+        runRoller(lowerRoller, lowerPidf, lowerTarget);
+        runRoller(upperRoller, upperPidf, upperTarget);
     }
 
     public boolean isBeamBroken() {

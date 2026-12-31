@@ -55,23 +55,36 @@ public class IntakeConfig {
     public static double shootPower = 0.85;
 
     // =====================================================================
-    // VELOCITY PIDF - needs an encoder cable on BOTH roller motors.
-    // Tune in this order: maxVelocity, then kP, then kI. F is worked out from maxVelocity.
+    // VELOCITY PIDF (uses PIDf.java) - needs an encoder cable on BOTH roller motors.
+    // Tune in this order: maxVelocity, kV, kP. These apply straight away from the dashboard,
+    // except maxVelocity, which applies on the next intake command.
+    // All of these are starting guesses. Don't copy the flywheel's numbers.
     // =====================================================================
 
-    // Top speed in ticks/s at full power. Use the SLOWER roller's number. 2800 is a guess - measure yours.
+    // Top speed in ticks/s at full power. Use the SLOWER roller's number.
     public static double maxVelocity = 2800;
 
+    // Main guess: power for each 1 tick/s of speed. Start at 1 / maxVelocity.
+    //   IF the rollers always run too slow -> RAISE it
+    //   IF the rollers always run too fast -> LOWER it
+    public static double kV = 0.00036;
+
+    // Extra power for each 1 tick/s the roller is off target.
     //   IF the roller is slow to recover after a ball hits it -> RAISE it
     //   IF the roller buzzes or its speed jumps up and down   -> LOWER it
-    public static double kP = 1.2;
+    public static double kP = 0.0005;
 
-    //   IF the speed settles slightly off the target -> RAISE it a little
-    //   IF the speed slowly swings up and down       -> LOWER it
-    public static double kI = 0.12;
-
-    // Usually stays 0 for velocity control.
+    // Usually stay 0. kI is per millisecond, so use tiny numbers (about 0.0000005).
+    public static double kI = 0;
     public static double kD = 0;
+    public static double maxI = 0.1;         // most power kI is allowed to add
+
+    // Fixed push against friction. Switched off within kSDeadband ticks/s of the target.
+    public static double kS = 0;
+    public static double kSDeadband = 50;
+
+    // Milliseconds between PID updates.
+    public static double pidLoopTime = 20;
 
     // =====================================================================
     // DOOR SERVO POSITIONS (0.0 to 1.0)

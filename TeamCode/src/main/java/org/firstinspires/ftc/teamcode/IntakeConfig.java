@@ -25,7 +25,7 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class IntakeConfig {
     // =====================================================================
-    // ROLLER SPEEDS (-1.0 to 1.0) - fraction of each roller's own top speed, held by the PIDF below.
+    // ROLLER POWERS (-1.0 to 1.0) - plain motor power, except the shoot ones (see below).
     // =====================================================================
 
     // Speed while collecting balls.
@@ -53,7 +53,7 @@ public class IntakeConfig {
     //   IF it also kicks out a ball you wanted     -> make it LESS negative
     public static double ejectPower = -1.0;
 
-    // Speed when feeding balls into the flywheel.
+    // Speed when feeding balls into the flywheel: fraction of each roller's MaxVelocity, held by the PIDF.
     //   IF shots are inconsistent / balls hit the flywheel too fast -> LOWER it
     //   IF balls stall before reaching the flywheel                 -> RAISE it (max about 0.9)
     // Keep it below 1.0: the PIDF needs spare power to speed back up when a ball slows the roller.
@@ -61,11 +61,11 @@ public class IntakeConfig {
     public static double upperShootPower = 0.85;
 
     // =====================================================================
-    // VELOCITY PIDF (uses PIDf.java) - needs an encoder cable on BOTH roller motors.
+    // VELOCITY PIDF, only used while shooting (uses PIDf.java) - needs an encoder cable on BOTH roller motors.
     // Each roller has its own numbers. Tune one roller at a time: MaxVelocity, then KV, then KP.
     // All of these are starting guesses. Don't copy the flywheel's numbers.
     //
-    // MaxVelocity: that roller's top speed in ticks/s at full power. Applies on the next intake command.
+    // MaxVelocity: that roller's top speed in ticks/s at full power.
     // KV: main guess, power for each 1 tick/s of speed. Start at 1 / MaxVelocity.
     //   IF the roller always runs too slow -> RAISE it, too fast -> LOWER it
     // KP: extra power for each 1 tick/s the roller is off target.

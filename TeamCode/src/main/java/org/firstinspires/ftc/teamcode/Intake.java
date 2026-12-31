@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-// intake() / reverse() / shoot() / stop(): call ONCE to choose what the rollers should do.
-// SHOOT holds the roller speeds with PIDf. Every other state is plain motor power.
+// intake() / reverse() / shoot() / stop(): choose what the rollers should do. Once is enough, every loop is fine too.
+// SHOOT holds the roller speeds with PIDf (togglePidf() switches it to plain power). Every other state is plain power.
 // periodic(): MUST be called every loop. Counts balls and runs the PIDf while shooting.
 // pivotFlowerIntake(): toggles the flower intake up/down, separate from the rollers.
 // Settings live in IntakeConfig. If a motor or the door is missing, the commands do nothing (see getFault()).
@@ -24,6 +24,8 @@ public class Intake {
     private final String fault;                // empty when healthy
 
     private PIDf lowerPidf, upperPidf;         // one each: a ball can slow one roller and not the other
+
+    private boolean usePidf = true;            // false = SHOOT uses plain power
 
     private IntakeState state = IntakeState.OFF;
     private int ballCount = 0;
@@ -59,11 +61,17 @@ public class Intake {
         door.setPosition(IntakeConfig.doorClosed);
     }
 
-    // ---- commands: call once ----
-    public void intake()  { setState(IntakeState.INTAKE); }
+    // ---- commands: calling once is enough, every loop is fine too ----
+    public void intake() {
+        if (state == IntakeState.FULL || state == IntakeState.EJECT) return;   // already intaking, don't interrupt
+        setState(IntakeState.INTAKE);
+    }
     public void reverse() { setState(IntakeState.REVERSE); }
     public void shoot()   { setState(IntakeState.SHOOT); }
     public void stop()    { setState(IntakeState.OFF); }
+
+    // Switches SHOOT between PIDf and plain power.
+    public void togglePidf() { usePidf = !usePidf; }
 
     public void pivotFlowerIntake() {
         if (pivot == null) return;
@@ -85,7 +93,7 @@ public class Intake {
             case FULL:    setRollers(IntakeConfig.lowerFullPower, IntakeConfig.upperFullPower); break;
             case REVERSE: setRollers(IntakeConfig.lowerReversePower, IntakeConfig.upperReversePower); break;
             case EJECT:   setRollers(IntakeConfig.ejectPower, IntakeConfig.upperFullPower); break; // only lower spits out
-            case SHOOT:   break;   // periodic() runs the rollers with PIDf
+            case SHOOT:   break;   // periodic() runs the rollers
             default:      setRollers(0, 0);
         }
         door.setPosition(s == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);
@@ -139,7 +147,10 @@ public class Intake {
             default:   // OFF, REVERSE, SHOOT: nothing automatic
         }
 
-        if (state == IntakeState.SHOOT) runShootPidf();
+        if (state == IntakeState.SHOOT) {
+            if (usePidf) runShootPidf();
+            else setRollers(IntakeConfig.lowerShootPower, IntakeConfig.upperShootPower);
+        }
     }
 
     public boolean isBeamBroken() {
@@ -148,6 +159,7 @@ public class Intake {
 
     // ---- getters ----
     public IntakeState getState()  { return state; }
+    public boolean isPidfOn()      { return usePidf; }
     public int getBallCount()      { return ballCount; }
     public void resetBallCount()   { ballCount = 0; }
     public boolean isFull()        { return ballCount >= IntakeConfig.maxBalls; }

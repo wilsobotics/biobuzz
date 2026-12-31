@@ -8,8 +8,9 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-// intake() / reverse() / shoot() / stop(): call ONCE, the motors keep running until the next command.
-// periodic(): call every loop. Beam break only: counts balls, holds when full, ejects extras.
+// intake() / reverse() / shoot() / stop(): call ONCE to choose what the rollers should do.
+// SHOOT holds the roller speeds with PIDf. Every other state is plain motor power.
+// periodic(): MUST be called every loop. Counts balls and runs the PIDf while shooting.
 // pivotFlowerIntake(): toggles the flower intake up/down, separate from the rollers.
 // Settings live in IntakeConfig. If a motor or the door is missing, the commands do nothing (see getFault()).
 public class Intake {
@@ -21,6 +22,8 @@ public class Intake {
     public final Servo pivot;                  // optional
     private final DigitalChannel beamBreak;    // optional: no beam break = no ball counting
     private final String fault;                // empty when healthy
+
+    private PIDf lowerPidf, upperPidf;         // one each: a ball can slow one roller and not the other
 
     private IntakeState state = IntakeState.OFF;
     private int ballCount = 0;
@@ -43,7 +46,11 @@ public class Intake {
         if (beamBreak != null) beamBreak.setMode(DigitalChannel.Mode.INPUT);
         if (!isAvailable()) return;
 
-        lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        lowerPidf = new PIDf(hw, IntakeConfig.lowerKP, IntakeConfig.lowerKI, IntakeConfig.lowerKD, IntakeConfig.lowerKS, IntakeConfig.lowerKV,
+                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        upperPidf = new PIDf(hw, IntakeConfig.upperKP, IntakeConfig.upperKI, IntakeConfig.upperKD, IntakeConfig.upperKS, IntakeConfig.upperKV,
+                true, IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // the hub's own speed control stays off
         upperRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lowerRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         upperRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -63,31 +70,55 @@ public class Intake {
         pivot.setPosition(pivot.getPosition() == IntakeConfig.pivotUp ? IntakeConfig.pivotDown : IntakeConfig.pivotUp);
     }
 
-    // Sets the motors and door once for the new state.
+    // Sets the rollers and door once for the new state.
     public void setState(IntakeState s) {
         if (!isAvailable()) return;
         if (s == IntakeState.SHOOT) ballCount = 0;                          // shooting empties the intake
         if (s == IntakeState.INTAKE && isFull()) s = IntakeState.FULL;      // no room: just hold
+        if (s == IntakeState.SHOOT && state != IntakeState.SHOOT) {         // new shot: forget old errors
+            lowerPidf.reset();
+            upperPidf.reset();
+        }
         state = s;
         switch (s) {
-            case INTAKE:  setRollers(IntakeConfig.intakePower,  IntakeConfig.intakePower);  break;
-            case FULL:    setRollers(IntakeConfig.fullPower,    IntakeConfig.fullPower);    break;
-            case REVERSE: setRollers(IntakeConfig.reversePower, IntakeConfig.reversePower); break;
-            case EJECT:   setRollers(IntakeConfig.ejectPower,   IntakeConfig.fullPower);    break; // only lower spits out
-            case SHOOT:   setRollers(IntakeConfig.shootPower,   IntakeConfig.shootPower);   break;
+            case INTAKE:  setRollers(IntakeConfig.lowerIntakePower, IntakeConfig.upperIntakePower); break;
+            case FULL:    setRollers(IntakeConfig.lowerFullPower, IntakeConfig.upperFullPower); break;
+            case REVERSE: setRollers(IntakeConfig.lowerReversePower, IntakeConfig.upperReversePower); break;
+            case EJECT:   setRollers(IntakeConfig.ejectPower, IntakeConfig.upperFullPower); break; // only lower spits out
+            case SHOOT:   break;   // periodic() runs the rollers with PIDf
             default:      setRollers(0, 0);
         }
         door.setPosition(s == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);
     }
 
-    // Positive = balls go in. The rollers face each other, so the upper one spins the opposite way.
+    // Plain power. Positive = balls go in. The rollers face each other, so the upper one spins the opposite way.
     private void setRollers(double lower, double upper) {
         lowerRoller.setPower(lower);
         upperRoller.setPower(-upper);
     }
 
-    // ---- beam break: call every loop ----
+    // ---- PIDf (SHOOT only) ----
+    // Loads the latest numbers, so dashboard changes work straight away. Each roller has its own.
+    private void updateConstants() {
+        lowerPidf.setConstants(IntakeConfig.lowerKP, IntakeConfig.lowerKI, IntakeConfig.lowerKD, IntakeConfig.lowerKS, IntakeConfig.lowerKV,
+                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+        upperPidf.setConstants(IntakeConfig.upperKP, IntakeConfig.upperKI, IntakeConfig.upperKD, IntakeConfig.upperKS, IntakeConfig.upperKV,
+                IntakeConfig.pidLoopTime, IntakeConfig.kSDeadband, IntakeConfig.maxI);
+    }
+
+    // Reads each roller's speed and gives it the power it needs to reach its target.
+    private void runShootPidf() {
+        updateConstants();
+        double lowerTarget = IntakeConfig.lowerShootPower * IntakeConfig.lowerMaxVelocity;    // ticks/s
+        double upperTarget = -IntakeConfig.upperShootPower * IntakeConfig.upperMaxVelocity;
+        lowerRoller.setPower(lowerPidf.output(lowerRoller.getVelocity(), lowerTarget, lowerTarget));
+        upperRoller.setPower(upperPidf.output(upperRoller.getVelocity(), upperTarget, upperTarget));
+    }
+
+    // ---- call every loop ----
     public void periodic() {
+        if (!isAvailable()) return;
+
         boolean inBeam = isBeamBroken();
         boolean arrived = inBeam && !ballWasInBeam && countTimer.seconds() > IntakeConfig.countCooldownSeconds;
         ballWasInBeam = inBeam;
@@ -107,6 +138,8 @@ public class Intake {
                 break;
             default:   // OFF, REVERSE, SHOOT: nothing automatic
         }
+
+        if (state == IntakeState.SHOOT) runShootPidf();
     }
 
     public boolean isBeamBroken() {

@@ -25,33 +25,76 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class IntakeConfig {
     // =====================================================================
-    // MOTOR POWERS (-1.0 to 1.0)
+    // ROLLER POWERS (-1.0 to 1.0) - plain motor power, except the shoot ones (see below).
     // =====================================================================
 
     // Speed while collecting balls.
     //   IF balls bounce off / don't get pulled in  -> RAISE it (max 1.0)
     //   IF balls get flung around or jam           -> LOWER it
+    public static double lowerIntakePower = 0.9;
+    public static double upperIntakePower = 0.9;
+    // Only TeleOpController uses this one (it sets the motors directly). Delete it once TeleOp calls setState().
     public static double intakePower = 0.9;
 
     // Slow hold once the robot is full.
     //   IF balls get squished or the rollers jam   -> LOWER it
     //   IF held balls slide back out               -> RAISE it a little
-    public static double fullPower = 0.2;
+    public static double lowerFullPower = 0.2;
+    public static double upperFullPower = 0.2;
 
     // Speed when spitting everything out (reverse button). Must be negative.
     //   IF balls don't come out                    -> make it MORE negative (toward -1.0)
     //   IF balls shoot out too hard                -> make it LESS negative (toward 0)
-    public static double reversePower = -0.9;
+    public static double lowerReversePower = -0.9;
+    public static double upperReversePower = -0.9;
 
     // Lower roller backwards to spit out an extra (5th) ball. Must be negative.
     //   IF the extra ball doesn't leave            -> make it MORE negative, or raise ejectTimeSeconds
     //   IF it also kicks out a ball you wanted     -> make it LESS negative
     public static double ejectPower = -1.0;
 
-    // Speed when feeding balls into the flywheel.
+    // Speed when feeding balls into the flywheel: fraction of each roller's MaxVelocity, held by the PIDF.
     //   IF shots are inconsistent / balls hit the flywheel too fast -> LOWER it
-    //   IF balls stall before reaching the flywheel                 -> RAISE it (max 1.0)
-    public static double shootPower = 1.0;
+    //   IF balls stall before reaching the flywheel                 -> RAISE it (max about 0.9)
+    // Keep it below 1.0: the PIDF needs spare power to speed back up when a ball slows the roller.
+    public static double lowerShootPower = 0.85;
+    public static double upperShootPower = 0.85;
+
+    // =====================================================================
+    // VELOCITY PIDF, only used while shooting (uses PIDf.java) - needs an encoder cable on BOTH roller motors.
+    // Each roller has its own numbers. Tune one roller at a time: MaxVelocity, then KV, then KP.
+    // All of these are starting guesses. Don't copy the flywheel's numbers.
+    //
+    // MaxVelocity: that roller's top speed in ticks/s at full power.
+    // KV: main guess, power for each 1 tick/s of speed. Start at 1 / MaxVelocity.
+    //   IF the roller always runs too slow -> RAISE it, too fast -> LOWER it
+    // KP: extra power for each 1 tick/s the roller is off target.
+    //   IF it is slow to recover after a ball hits it       -> RAISE it
+    //   IF it buzzes or its speed jumps up and down         -> LOWER it
+    // KI, KD: usually stay 0. KI is per millisecond, so use tiny numbers (about 0.0000005).
+    // KS: fixed push against friction.
+    // =====================================================================
+
+    // ---- lower roller ----
+    public static double lowerMaxVelocity = 2800;
+    public static double lowerKV = 0.00036;
+    public static double lowerKP = 0.0005;
+    public static double lowerKI = 0;
+    public static double lowerKD = 0;
+    public static double lowerKS = 0;
+
+    // ---- upper roller ----
+    public static double upperMaxVelocity = 2800;
+    public static double upperKV = 0.00036;
+    public static double upperKP = 0.0005;
+    public static double upperKI = 0;
+    public static double upperKD = 0;
+    public static double upperKS = 0;
+
+    // ---- shared by both ----
+    public static double maxI = 0.1;         // most power KI is allowed to add
+    public static double kSDeadband = 50;    // KS switches off within this many ticks/s of the target
+    public static double pidLoopTime = 20;   // milliseconds between PID updates
 
     // =====================================================================
     // DOOR SERVO POSITIONS (0.0 to 1.0)

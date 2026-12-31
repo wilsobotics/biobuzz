@@ -29,23 +29,16 @@ public class TeleOpController extends OpMode {
     public void loop() {
         Drivetrain.drive(gamepad1);
         shooter.periodic();
+        intake.periodic();
 
-        if (gamepad1.right_bumper) {
-            intake.lowerRoller.setPower(IntakeConfig.intakePower);
-            intake.upperRoller.setPower(-IntakeConfig.intakePower);
-            intake.door.setPosition(IntakeConfig.doorOpen);
-        } else if (gamepad1.right_trigger > 0.4) {
-            intake.lowerRoller.setPower(IntakeConfig.intakePower);
-            intake.upperRoller.setPower(-IntakeConfig.intakePower);
-            intake.door.setPosition(IntakeConfig.doorClosed);
-        } else if (gamepad1.left_trigger > 0.4) {
-            intake.lowerRoller.setPower(-IntakeConfig.intakePower);
-            intake.upperRoller.setPower(IntakeConfig.intakePower);
-            intake.door.setPosition(IntakeConfig.doorClosed);
+        if (gamepad1.rightTriggerWasPressed()) {
+            intake.shoot();
+        } else if (gamepad1.rightBumperWasReleased()) {
+            intake.intake();
+        } else if (gamepad1.leftTriggerWasPressed()) {
+            intake.reverse();
         } else {
-            intake.lowerRoller.setPower(0);
-            intake.upperRoller.setPower(0);
-            intake.door.setPosition(IntakeConfig.doorClosed);
+            intake.stop();
         }
 
         if (gamepad1.leftBumperWasPressed()) {

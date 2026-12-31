@@ -4,10 +4,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
-
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class Shooter {
     Localisation localiser;
@@ -26,7 +22,7 @@ public class Shooter {
     public CRServo turretServo, turretServo2, turretServo3;
     public DcMotorEx turretEncoder;
     public Servo hoodServo;
-    private PIDf turretPIDf, flywheelPIDf;
+    private PIDf turretPIDf, flywheelPIDf, turretMinorPIDf;
     public double turretZeroPos;
     public double targetTurretPos;
     public double targetFlywheelVelocity;
@@ -63,6 +59,18 @@ public class Shooter {
                 ShooterConstants.TURRET_KS_DEADBAND,
                 ShooterConstants.TURRET_MAX_I
         );
+        turretMinorPIDf = new PIDf(
+                hardwareMap,
+                ShooterConstants.TURRET_MINOR_KP,
+                ShooterConstants.TURRET_MINOR_KI,
+                ShooterConstants.TURRET_MINOR_KD,
+                ShooterConstants.TURRET_MINOR_KS,
+                ShooterConstants.TURRET_MINOR_KV,
+                false,
+                ShooterConstants.TURRET_MINOR_PID_LOOP_TIME,
+                ShooterConstants.TURRET_MINOR_KS_DEADBAND,
+                ShooterConstants.TURRET_MINOR_MAX_I
+        );
         flywheelPIDf = new PIDf(
                 hardwareMap,
                 ShooterConstants.FLYWHEEL_KP,
@@ -75,7 +83,7 @@ public class Shooter {
                 ShooterConstants.FLYWHEEL_KS_DEADBAND,
                 ShooterConstants.FLYWHEEL_MAX_I
         );
-        turretPwm = new Pwm(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER);
+        turretPwm = new Pwm(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER, ShooterConstants.TURRET_PWM_POWER_DEADBAND);
 
         state = State.DEFAULT;
 
@@ -113,6 +121,13 @@ public class Shooter {
 
     // applies the same power to all three continuous servos controlling the turret
     private void setTurretPower(double power) {
+        if (power > 0) {
+            power += ShooterConstants.TURRET_OFFSET_POSITIVE;
+            power = Math.max(0, power);
+        } else if (power < 0) {
+            power -= ShooterConstants.TURRET_OFFSET_NEGATIVE;
+            power = Math.min(0, power);
+        }
         turretServo.setPower(power);
         turretServo2.setPower(power);
         turretServo3.setPower(power);
@@ -124,8 +139,8 @@ public class Shooter {
         flywheelMotor2.setPower(power);
     }
 
-    public double velocityToTicks(double velocity) {
-        return ShooterConstants.VELOCITY_TO_RPM_M*velocity + ShooterConstants.VELOCITY_TO_RPM_C;
+    public double velocityToTicks(double velocity, double theta) {
+        return ShooterConstants.RPM_V *velocity + ShooterConstants.RPM_THETA*theta + ShooterConstants.RPM_C;
     }
 
 
@@ -186,7 +201,17 @@ public class Shooter {
                     ShooterConstants.TURRET_KS_DEADBAND,
                     ShooterConstants.TURRET_MAX_I
             );
-            turretPwm.config(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER);
+            turretMinorPIDf.setConstants(
+                    ShooterConstants.TURRET_MINOR_KP,
+                    ShooterConstants.TURRET_MINOR_KI,
+                    ShooterConstants.TURRET_MINOR_KD,
+                    ShooterConstants.TURRET_MINOR_KS,
+                    ShooterConstants.TURRET_MINOR_KV,
+                    ShooterConstants.TURRET_MINOR_PID_LOOP_TIME,
+                    ShooterConstants.TURRET_MINOR_KS_DEADBAND,
+                    ShooterConstants.TURRET_MINOR_MAX_I
+            );
+            turretPwm.config(ShooterConstants.TURRET_PWM_PERIOD, ShooterConstants.TURRET_PWM_BASE_POWER, ShooterConstants.TURRET_PWM_POWER_DEADBAND);
 
             switch (state) {
                 case FLOWER:
@@ -201,13 +226,20 @@ public class Shooter {
                     break;
                 default:
                     targetTurretPos = clamp_turret_ticks(global_turret_angle_to_local_ticks(sotm.yaw()));
-                    targetFlywheelVelocity = velocityToTicks(sotm.velocity());
+                    targetFlywheelVelocity = velocityToTicks(sotm.velocity(), sotm.pitch());
                     hoodAngle = sotm.pitch();
                     break;
             }
             hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
             setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity, targetFlywheelVelocity));
-            setTurretPower(turretPwm.update(turretPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity())));
+
+            double turretPIDfOutput;
+            if (Math.abs(targetTurretPos - turret_current_ticks()) > ShooterConstants.TURRET_MINOR_PIDF_THRESHOLD) {
+                turretPIDfOutput = turretPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity());
+            } else {
+                turretPIDfOutput = turretMinorPIDf.output(turret_current_ticks(), targetTurretPos, localiser.getHeadingVelocity());
+            }
+            setTurretPower(turretPwm.update(turretPIDfOutput));
         } else {
             setFlywheelPower(0.0);
             setTurretPower(0.0);

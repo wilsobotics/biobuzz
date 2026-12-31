@@ -77,11 +77,11 @@ public class Intake {
         if (s == IntakeState.INTAKE && isFull()) s = IntakeState.FULL;      // no room: just hold
         state = s;
         switch (s) {
-            case INTAKE:  setRollers(IntakeConfig.intakePower,  IntakeConfig.intakePower);  break;
-            case FULL:    setRollers(IntakeConfig.fullPower,    IntakeConfig.fullPower);    break;
-            case REVERSE: setRollers(IntakeConfig.reversePower, IntakeConfig.reversePower); break;
-            case EJECT:   setRollers(IntakeConfig.ejectPower,   IntakeConfig.fullPower);    break; // only lower spits out
-            case SHOOT:   setRollers(IntakeConfig.shootPower,   IntakeConfig.shootPower);   break;
+            case INTAKE:  setRollers(IntakeConfig.lowerIntakePower, IntakeConfig.upperIntakePower); break;
+            case FULL:    setRollers(IntakeConfig.lowerFullPower, IntakeConfig.upperFullPower); break;
+            case REVERSE: setRollers(IntakeConfig.lowerReversePower, IntakeConfig.upperReversePower); break;
+            case EJECT:   setRollers(IntakeConfig.ejectPower, IntakeConfig.upperFullPower); break; // only lower spits out
+            case SHOOT:   setRollers(IntakeConfig.lowerShootPower, IntakeConfig.upperShootPower); break;
             default:      setRollers(0, 0);
         }
         door.setPosition(s == IntakeState.SHOOT ? IntakeConfig.doorOpen : IntakeConfig.doorClosed);

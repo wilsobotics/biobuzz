@@ -31,17 +31,22 @@ public class IntakeConfig {
     // Speed while collecting balls.
     //   IF balls bounce off / don't get pulled in  -> RAISE it (max 1.0)
     //   IF balls get flung around or jam           -> LOWER it
+    public static double lowerIntakePower = 0.9;
+    public static double upperIntakePower = 0.9;
+    // Only TeleOpController uses this one (it sets the motors directly). Delete it once TeleOp calls setState().
     public static double intakePower = 0.9;
 
     // Slow hold once the robot is full.
     //   IF balls get squished or the rollers jam   -> LOWER it
     //   IF held balls slide back out               -> RAISE it a little
-    public static double fullPower = 0.2;
+    public static double lowerFullPower = 0.2;
+    public static double upperFullPower = 0.2;
 
     // Speed when spitting everything out (reverse button). Must be negative.
     //   IF balls don't come out                    -> make it MORE negative (toward -1.0)
     //   IF balls shoot out too hard                -> make it LESS negative (toward 0)
-    public static double reversePower = -0.9;
+    public static double lowerReversePower = -0.9;
+    public static double upperReversePower = -0.9;
 
     // Lower roller backwards to spit out an extra (5th) ball. Must be negative.
     //   IF the extra ball doesn't leave            -> make it MORE negative, or raise ejectTimeSeconds
@@ -52,7 +57,8 @@ public class IntakeConfig {
     //   IF shots are inconsistent / balls hit the flywheel too fast -> LOWER it
     //   IF balls stall before reaching the flywheel                 -> RAISE it (max about 0.9)
     // Keep it below 1.0: the PIDF needs spare power to speed back up when a ball slows the roller.
-    public static double shootPower = 0.85;
+    public static double lowerShootPower = 0.85;
+    public static double upperShootPower = 0.85;
 
     // =====================================================================
     // VELOCITY PIDF (uses PIDf.java) - needs an encoder cable on BOTH roller motors.

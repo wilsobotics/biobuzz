@@ -31,15 +31,15 @@ public class TeleOpController extends OpMode {
         shooter.periodic();
         intake.periodic();
 
-        if (gamepad1.rightTriggerWasPressed()) {
-            intake.shoot();
-        } else if (gamepad1.rightBumperWasReleased()) {
-            intake.intake();
-        } else if (gamepad1.leftTriggerWasPressed()) {
-            intake.reverse();
-        } else {
-            intake.stop();
-        }
+          if (gamepad1.right_bumper) {
+              intake.shoot();
+          } else if (gamepad1.right_trigger > 0.4) {
+              intake.intake();
+          } else if (gamepad1.left_trigger > 0.4) {
+              intake.reverse();
+          } else {
+              intake.stop();
+          }
 
         if (gamepad1.leftBumperWasPressed()) {
             intake.pivotFlowerIntake();

@@ -25,7 +25,7 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class IntakeConfig {
     // =====================================================================
-    // MOTOR POWERS (-1.0 to 1.0)
+    // ROLLER SPEEDS (-1.0 to 1.0) - fraction of maxVelocity, held by the PIDF below.
     // =====================================================================
 
     // Speed while collecting balls.
@@ -50,8 +50,28 @@ public class IntakeConfig {
 
     // Speed when feeding balls into the flywheel.
     //   IF shots are inconsistent / balls hit the flywheel too fast -> LOWER it
-    //   IF balls stall before reaching the flywheel                 -> RAISE it (max 1.0)
-    public static double shootPower = 1.0;
+    //   IF balls stall before reaching the flywheel                 -> RAISE it (max about 0.9)
+    // Keep it below 1.0: the PIDF needs spare power to speed back up when a ball slows the roller.
+    public static double shootPower = 0.85;
+
+    // =====================================================================
+    // VELOCITY PIDF - needs an encoder cable on BOTH roller motors.
+    // Tune in this order: maxVelocity, then kP, then kI. F is worked out from maxVelocity.
+    // =====================================================================
+
+    // Top speed in ticks/s at full power. Use the SLOWER roller's number. 2800 is a guess - measure yours.
+    public static double maxVelocity = 2800;
+
+    //   IF the roller is slow to recover after a ball hits it -> RAISE it
+    //   IF the roller buzzes or its speed jumps up and down   -> LOWER it
+    public static double kP = 1.2;
+
+    //   IF the speed settles slightly off the target -> RAISE it a little
+    //   IF the speed slowly swings up and down       -> LOWER it
+    public static double kI = 0.12;
+
+    // Usually stays 0 for velocity control.
+    public static double kD = 0;
 
     // =====================================================================
     // DOOR SERVO POSITIONS (0.0 to 1.0)

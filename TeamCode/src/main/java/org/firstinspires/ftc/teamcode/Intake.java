@@ -43,8 +43,6 @@ public class Intake {
         if (beamBreak != null) beamBreak.setMode(DigitalChannel.Mode.INPUT);
         if (!isAvailable()) return;
 
-        lowerRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        upperRoller.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         lowerRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         upperRoller.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         lowerRoller.setDirection(IntakeConfig.lowerReversed ? Direction.REVERSE : Direction.FORWARD);
@@ -82,8 +80,16 @@ public class Intake {
 
     // Positive = balls go in. The rollers face each other, so the upper one spins the opposite way.
     private void setRollers(double lower, double upper) {
-        lowerRoller.setPower(lower);
-        upperRoller.setPower(-upper);
+        setSpeed(lowerRoller, lower);
+        setSpeed(upperRoller, -upper);
+    }
+
+    // Spins one roller at a fraction (-1 to 1) of maxVelocity. The hub's PIDF holds the speed by itself.
+    private void setSpeed(DcMotorEx motor, double fraction) {
+        double f = 32767 / IntakeConfig.maxVelocity;   // 32767 = full power inside the hub
+        motor.setVelocityPIDFCoefficients(IntakeConfig.kP, IntakeConfig.kI, IntakeConfig.kD, f);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.setVelocity(fraction * IntakeConfig.maxVelocity);
     }
 
     // ---- beam break: call every loop ----

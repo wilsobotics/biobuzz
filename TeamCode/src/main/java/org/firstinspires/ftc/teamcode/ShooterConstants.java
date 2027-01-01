@@ -8,9 +8,9 @@ public class ShooterConstants {
     public static double FLYWHEEL_KP = -0.003;
     public static double FLYWHEEL_KI = 0.0;
     public static double FLYWHEEL_KD = 0.0;
-    public static double FLYWHEEL_KS = -0.14;
-    public static double FLYWHEEL_KV = -0.00065;
-    public static double FLYWHEEL_PID_LOOP_TIME = 50.0;
+    public static double FLYWHEEL_KS = -0.05;
+    public static double FLYWHEEL_KV = -0.0005;
+    public static double FLYWHEEL_PID_LOOP_TIME = 20.0;
     public static double FLYWHEEL_KS_DEADBAND = 0.0;
     public static double FLYWHEEL_MAX_I = 0.0;
     public static double FLYWHEEL_ERROR_THRESHOLD = 50;
@@ -30,18 +30,18 @@ public class ShooterConstants {
     public static double TURRET_ERROR_THRESHOLD = 75;
 
     public static double TURRET_PWM_PERIOD = 100;
-    public static double TURRET_PWM_BASE_POWER = 0.075;
+    public static double TURRET_PWM_BASE_POWER = 0.07;
     public static double TURRET_PWM_POWER_DEADBAND = 0.01;
 
     public static double TURRET_OFFSET_POSITIVE = -0.01;
     public static double TURRET_OFFSET_NEGATIVE = 0.0;
 
     public static double TURRET_MINOR_PIDF_THRESHOLD = 2500;
-    public static double TURRET_MINOR_KP = 0.00007;
+    public static double TURRET_MINOR_KP = 0.00008;
     public static double TURRET_MINOR_KI = 0.0;
-    public static double TURRET_MINOR_KD = 0.005;
+    public static double TURRET_MINOR_KD = 0.006;
     public static double TURRET_MINOR_KS = 0.0;
-    public static double TURRET_MINOR_KV = 0.038;
+    public static double TURRET_MINOR_KV = 0.02;
     public static double TURRET_MINOR_PID_LOOP_TIME = 10.0;
     public static double TURRET_MINOR_KS_DEADBAND = 0.0;
     public static double TURRET_MINOR_MAX_I = 0.03;

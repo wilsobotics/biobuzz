@@ -15,6 +15,12 @@ public class DashboardTelemetry {
     private final Intake intake;
     private final FtcDashboard dashboard;
 
+    // Loop time tracking: time between successive populate() calls (one per main loop iteration)
+    private long lastLoopNanos = 0;
+    private double smoothedLoopMs = 0.0;
+    private double maxLoopMs = 0.0;
+    private int loopCount = 0;
+
     public DashboardTelemetry(Shooter shooter) {
         this(shooter, null);
     }
@@ -61,6 +67,24 @@ public class DashboardTelemetry {
         }
     }
 
+    // Calculates loop time (ms between successive telemetry updates) and sends it to the dashboard
+    private void populateLoopTime(TelemetryPacket packet) {
+        long now = System.nanoTime();
+        if (lastLoopNanos != 0) {
+            double loopMs = (now - lastLoopNanos) / 1e6;
+            loopCount++;
+            // Exponential moving average for a stable readout
+            smoothedLoopMs = (loopCount == 1) ? loopMs : smoothedLoopMs * 0.95 + loopMs * 0.05;
+            // Running max, decayed slowly so one old hitch doesn't stick forever
+            maxLoopMs = Math.max(loopMs, maxLoopMs * 0.995);
+            packet.put("loop/timeMs", loopMs);
+            packet.put("loop/avgMs", smoothedLoopMs);
+            packet.put("loop/maxMs", maxLoopMs);
+            packet.put("loop/hz", loopMs > 0 ? 1000.0 / loopMs : 0.0);
+        }
+        lastLoopNanos = now;
+    }
+
     public void update() {
         TelemetryPacket packet = new TelemetryPacket();
         populate(packet);
@@ -73,6 +97,7 @@ public class DashboardTelemetry {
         if (packet == null) {
             return;
         }
+        populateLoopTime(packet);
         populateIntake(packet);
         if (shooter == null) {
             return;

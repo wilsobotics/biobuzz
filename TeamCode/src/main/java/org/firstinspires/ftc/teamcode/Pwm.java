@@ -35,7 +35,8 @@ public class Pwm {
             }
             if (dt > timeThreshold) {
                 on = !on;
-                previousTime = currentTime;
+                double overshoot = Math.min(dt - timeThreshold, period);
+                previousTime = currentTime - overshoot;
             }
             if (on) {
                 return Math.signum(power) * basePower;

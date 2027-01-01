@@ -21,7 +21,7 @@ public class TeleOpController extends OpMode {
         Drivetrain = new TeleOpDriver(hardwareMap, localiser);
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap, localiser, turretReset);
-        dashboard = new DashboardTelemetry(shooter);
+        dashboard = new DashboardTelemetry(shooter, intake);
         localiser.reset(0.0, 0.0, 0.0);
     }
 

@@ -76,20 +76,20 @@ public class IntakeConfig {
     // =====================================================================
 
     // ---- lower roller ----
-    public static double lowerMaxVelocity = 2800;
-    public static double lowerKV = 0.00036;
-    public static double lowerKP = 0.0005;
+    public static double lowerMaxVelocity = 2350;
+    public static double lowerKV = 0.00042;
+    public static double lowerKP = 0.0003;
     public static double lowerKI = 0;
-    public static double lowerKD = 0;
-    public static double lowerKS = 0;
+    public static double lowerKD = 0.013;
+    public static double lowerKS = 0.02;
 
     // ---- upper roller ----
-    public static double upperMaxVelocity = 2800;
-    public static double upperKV = 0.00036;
-    public static double upperKP = 0.0005;
+    public static double upperMaxVelocity = 1750;
+    public static double upperKV = 0.000595;
+    public static double upperKP = 0.00001;
     public static double upperKI = 0;
-    public static double upperKD = 0;
-    public static double upperKS = 0;
+    public static double upperKD = 0.001;
+    public static double upperKS = 0.025;
 
     // ---- shared by both ----
     public static double maxI = 0.1;         // most power KI is allowed to add

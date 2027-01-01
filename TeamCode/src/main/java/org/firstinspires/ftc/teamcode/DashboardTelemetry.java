@@ -35,14 +35,6 @@ public class DashboardTelemetry {
         if (intake == null) {
             return;
         }
-        packet.put("intake/available", intake.isAvailable());
-        packet.put("intake/fault", intake.getFault());
-        packet.put("intake/state", intake.getState() != null ? intake.getState().name() : "NULL");
-        packet.put("intake/ballCount", intake.getBallCount());
-        packet.put("intake/maxBalls", IntakeConfig.maxBalls);
-        packet.put("intake/isFull", intake.isFull());
-        packet.put("intake/hasBeamBreak", intake.hasBeamBreak());
-        packet.put("intake/beamBroken", intake.isBeamBroken());
 
         // Rollers only run a velocity target while shooting; otherwise it is plain power (target shown as 0).
         boolean shooting = intake.getState() == Intake.IntakeState.SHOOT;
@@ -51,13 +43,11 @@ public class DashboardTelemetry {
             packet.put("intake/lower/power", intake.lowerRoller.getPower());
             packet.put("intake/lower/velocity", intake.lowerRoller.getVelocity());
             packet.put("intake/lower/targetVelocity", shooting ? IntakeConfig.lowerShootPower * IntakeConfig.lowerMaxVelocity : 0.0);
-            packet.put("intake/lower/currentAmps", intake.lowerRoller.getCurrent(CurrentUnit.AMPS));
         }
         if (intake.upperRoller != null) {
             packet.put("intake/upper/power", intake.upperRoller.getPower());
             packet.put("intake/upper/velocity", intake.upperRoller.getVelocity());
             packet.put("intake/upper/targetVelocity", shooting ? -IntakeConfig.upperShootPower * IntakeConfig.upperMaxVelocity : 0.0);
-            packet.put("intake/upper/currentAmps", intake.upperRoller.getCurrent(CurrentUnit.AMPS));
         }
         if (intake.door != null) {
             packet.put("intake/doorPos", intake.door.getPosition());
@@ -115,8 +105,6 @@ public class DashboardTelemetry {
         packet.put("flywheel/error", shooter.targetFlywheelVelocity - flywheelVel);
         packet.put("flywheel/power", shooter.flywheelMotor.getPower());
         packet.put("flywheel/power2", shooter.flywheelMotor2.getPower());
-        packet.put("flywheel/currentAmps", shooter.flywheelMotor.getCurrent(CurrentUnit.AMPS));
-        packet.put("flywheel/current2Amps", shooter.flywheelMotor2.getCurrent(CurrentUnit.AMPS));
 
         // Turret
         double rawTurretTicks = shooter.turretEncoder.getCurrentPosition();
@@ -139,26 +127,26 @@ public class DashboardTelemetry {
         packet.put("hood/servoPos", shooter.hoodServo.getPosition());
 
         // SOTM
-        if (shooter.sotm != null) {
-            double sotmDist = shooter.sotm.d();
-            packet.put("sotm/yawDeg", Math.toDegrees(shooter.sotm.yaw()));
-            packet.put("sotm/pitchDeg", Math.toDegrees(shooter.sotm.pitch()));
-            packet.put("sotm/velocityInPerSec", shooter.sotm.velocity());
-            packet.put("sotm/targetFlywheelVelocity", shooter.velocityToTicks(shooter.sotm.velocity(), shooter.sotm.pitch()));
-            packet.put("sotm/distanceIn", sotmDist);
-            packet.put("sotm/staticYawDeg", Math.toDegrees(shooter.sotm.staticFieldYaw()));
-            if (sotmDist > 1e-6) {
-                double staticPitch = shooter.sotm.staticFieldPitch();
-                if (Double.isFinite(staticPitch)) {
-                    packet.put("sotm/staticPitchDeg", Math.toDegrees(staticPitch));
-                }
-            }
-            packet.put("sotm/goalXIn", shooter.sotm.xG);
-            packet.put("sotm/goalYIn", shooter.sotm.yG);
-            packet.put("sotm/goalZIn", shooter.sotm.zG);
-            packet.put("sotm/robotVxInPerSec", shooter.sotm.vxR);
-            packet.put("sotm/robotVyInPerSec", shooter.sotm.vyR);
-        }
+//        if (shooter.sotm != null) {
+//            double sotmDist = shooter.sotm.d();
+//            packet.put("sotm/yawDeg", Math.toDegrees(shooter.sotm.yaw()));
+//            packet.put("sotm/pitchDeg", Math.toDegrees(shooter.sotm.pitch()));
+//            packet.put("sotm/velocityInPerSec", shooter.sotm.velocity());
+//            packet.put("sotm/targetFlywheelVelocity", shooter.velocityToTicks(shooter.sotm.velocity(), shooter.sotm.pitch()));
+//            packet.put("sotm/distanceIn", sotmDist);
+//            packet.put("sotm/staticYawDeg", Math.toDegrees(shooter.sotm.staticFieldYaw()));
+//            if (sotmDist > 1e-6) {
+//                double staticPitch = shooter.sotm.staticFieldPitch();
+//                if (Double.isFinite(staticPitch)) {
+//                    packet.put("sotm/staticPitchDeg", Math.toDegrees(staticPitch));
+//                }
+//            }
+//            packet.put("sotm/goalXIn", shooter.sotm.xG);
+//            packet.put("sotm/goalYIn", shooter.sotm.yG);
+//            packet.put("sotm/goalZIn", shooter.sotm.zG);
+//            packet.put("sotm/robotVxInPerSec", shooter.sotm.vxR);
+//            packet.put("sotm/robotVyInPerSec", shooter.sotm.vyR);
+//        }
 
         // Pose, velocity, active cell, readiness, and field overlay
         if (shooter.localiser != null) {

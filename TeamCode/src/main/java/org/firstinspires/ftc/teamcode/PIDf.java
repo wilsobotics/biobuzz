@@ -8,6 +8,7 @@ import java.nio.charset.CharacterCodingException;
 
 public class PIDf {
     ElapsedTime time = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
+    public double lastTimeMeasuredVoltage, lastVoltage;
     public double previous_error, i, max_i, previous_PID_output;
     double current_error = 0;
     double kP, kI, kD, kS, kV, kS_deadband;
@@ -19,6 +20,8 @@ public class PIDf {
         setConstants(P,I,D,S,V,loopTime,kS_deadband, max_i);
         reset();
         voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
+        lastTimeMeasuredVoltage = time.time();
+        lastVoltage = 0.0;
     }
     public void setConstants(double P, double I, double D, double S, double V, double loopTime, double kS_deadband, double max_i) {
         kP = P;
@@ -80,9 +83,22 @@ public class PIDf {
         return s + v;
     }
 
+    public double voltage() {
+        double current_time = time.time();
+        if (current_time-lastTimeMeasuredVoltage > 100 || lastVoltage == 0) {
+            double voltage = voltageSensor.getVoltage();
+            lastVoltage = voltage;
+            lastTimeMeasuredVoltage = current_time;
+            return voltage;
+        } else {
+            return lastVoltage;
+        }
+    }
+
+
     public double output(double current_state, double desired_state, double desired_velocity) {
         previous_PID_output = PID(current_state, desired_state);
-        return (previous_PID_output + FF(desired_state, desired_velocity)) * ShooterConstants.NORMAL_BATTERY_VOLTAGE / voltageSensor.getVoltage();
+        return (previous_PID_output + FF(desired_state, desired_velocity)) * ShooterConstants.NORMAL_BATTERY_VOLTAGE / voltage();
     }
 
     public void reset() {

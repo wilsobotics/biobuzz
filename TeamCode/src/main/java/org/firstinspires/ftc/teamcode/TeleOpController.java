@@ -1,7 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+import java.util.List;
 
 @TeleOp(name = "Tele-hopefully-Operational")
 public class TeleOpController extends OpMode {
@@ -15,6 +18,8 @@ public class TeleOpController extends OpMode {
     boolean shoot;
     DashboardTelemetry dashboard;
 
+    List<LynxModule> allHubs;
+
     @Override
     public void init() {
         localiser = new Localisation(hardwareMap);
@@ -22,11 +27,19 @@ public class TeleOpController extends OpMode {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap, localiser, turretReset);
         dashboard = new DashboardTelemetry(shooter, intake);
+        allHubs = hardwareMap.getAll(LynxModule.class);
+        for (LynxModule hub : allHubs) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
         localiser.reset(0.0, 0.0, 0.0);
     }
 
     @Override
     public void loop() {
+        for (LynxModule hub : allHubs) {
+            hub.clearBulkCache();
+        }
+
         Drivetrain.drive(gamepad1);
         shooter.periodic();
         intake.periodic();

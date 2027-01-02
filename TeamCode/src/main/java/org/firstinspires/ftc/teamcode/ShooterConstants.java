@@ -5,12 +5,12 @@ import com.qualcomm.ftccommon.configuration.EditPortListActivity;
 
 @Config
 public class ShooterConstants {
-    public static double FLYWHEEL_KP = -0.003;
+    public static double FLYWHEEL_KP = -0.0025;
     public static double FLYWHEEL_KI = 0.0;
     public static double FLYWHEEL_KD = 0.0;
-    public static double FLYWHEEL_KS = -0.05;
+    public static double FLYWHEEL_KS = -0.0;
     public static double FLYWHEEL_KV = -0.0005;
-    public static double FLYWHEEL_PID_LOOP_TIME = 20.0;
+    public static double FLYWHEEL_PID_LOOP_TIME = 10.0;
     public static double FLYWHEEL_KS_DEADBAND = 0.0;
     public static double FLYWHEEL_MAX_I = 0.0;
     public static double FLYWHEEL_ERROR_THRESHOLD = 50;
@@ -29,19 +29,19 @@ public class ShooterConstants {
     public static double TURRET_TICKS_PER_RADIAN = -2678.25938235;
     public static double TURRET_ERROR_THRESHOLD = 75;
 
-    public static double TURRET_PWM_PERIOD = 100;
+    public static double TURRET_PWM_PERIOD = 200;
     public static double TURRET_PWM_BASE_POWER = 0.07;
-    public static double TURRET_PWM_POWER_DEADBAND = 0.01;
+    public static double TURRET_PWM_POWER_DEADBAND = 0.0;
 
     public static double TURRET_OFFSET_POSITIVE = -0.01;
     public static double TURRET_OFFSET_NEGATIVE = 0.0;
 
     public static double TURRET_MINOR_PIDF_THRESHOLD = 2500;
-    public static double TURRET_MINOR_KP = 0.00008;
+    public static double TURRET_MINOR_KP = 0.0001;
     public static double TURRET_MINOR_KI = 0.0;
-    public static double TURRET_MINOR_KD = 0.006;
+    public static double TURRET_MINOR_KD = 0.003;
     public static double TURRET_MINOR_KS = 0.0;
-    public static double TURRET_MINOR_KV = 0.02;
+    public static double TURRET_MINOR_KV = 0.038;
     public static double TURRET_MINOR_PID_LOOP_TIME = 10.0;
     public static double TURRET_MINOR_KS_DEADBAND = 0.0;
     public static double TURRET_MINOR_MAX_I = 0.03;
@@ -55,9 +55,9 @@ public class ShooterConstants {
     public static double FAILSAFE_HOOD_ANGLE = Math.toRadians(75);
 
     public static double HOOD_UPPER_ANGLE = Math.toRadians(72.5);
-    public static double HOOD_UPPER_POS = 0.05;
+    public static double HOOD_UPPER_POS = 0.02;
     public static double HOOD_LOWER_ANGLE = Math.toRadians(62.5);
-    public static double HOOD_LOWER_POS = 0.53;
+    public static double HOOD_LOWER_POS = 0.5;
 
     public static double MAX_DISTANCE_TO_SHOOT = 72;
     public static double MAX_ANGLE_TO_SHOOT = Math.toRadians(45);

@@ -28,6 +28,7 @@ public class Shooter {
     public double targetFlywheelVelocity;
     public double hoodAngle;
     public Sotm sotm = new Sotm();
+    public InterplutSotm interplutSotm = new InterplutSotm();
     public Pwm turretPwm;
 
     // converts a hood angle in radians to output servo position
@@ -170,7 +171,20 @@ public class Shooter {
 
     public void periodic() {
         if (state != State.OFF) {
-            sotm.update(
+//            sotm.update(
+//                    localiser.getPositionX(),
+//                    localiser.getPositionY(),
+//                    ShooterConstants.SHOOTER_Z,
+//                    localiser.getCurrentActiveCellX(),
+//                    localiser.getCurrentActiveCellY(),
+//                    localiser.getCellZ(),
+//                    localiser.getVelocityX(),
+//                    localiser.getVelocityY(),
+//                    0 // robot is not levitating
+//
+//            );
+
+            interplutSotm.update(
                     localiser.getPositionX(),
                     localiser.getPositionY(),
                     ShooterConstants.SHOOTER_Z,
@@ -179,9 +193,10 @@ public class Shooter {
                     localiser.getCellZ(),
                     localiser.getVelocityX(),
                     localiser.getVelocityY(),
-                    0 // robot is not levitating
-
+                    0,
+                    flywheelMotor.getVelocity()
             );
+
             flywheelPIDf.setConstants(ShooterConstants.FLYWHEEL_KP,
                     ShooterConstants.FLYWHEEL_KI,
                     ShooterConstants.FLYWHEEL_KD,
@@ -225,12 +240,12 @@ public class Shooter {
                     hoodAngle = ShooterConstants.FAILSAFE_HOOD_ANGLE;
                     break;
                 default:
-                    targetTurretPos = clamp_turret_ticks(global_turret_angle_to_local_ticks(sotm.yaw()));
-                    targetFlywheelVelocity = velocityToTicks(sotm.velocity(), sotm.pitch());
-                    hoodAngle = sotm.pitch();
+                    targetTurretPos = clamp_turret_ticks(global_turret_angle_to_local_ticks(interplutSotm.yaw()));
+                    targetFlywheelVelocity = interplutSotm.velocity();
+                    hoodAngle = interplutSotm.pitch();
                     break;
             }
-            hoodServo.setPosition(hood_angle_to_pos(hoodAngle));
+            hoodServo.setPosition(hoodAngle);
             setFlywheelPower(flywheelPIDf.output(flywheelMotor.getVelocity(), targetFlywheelVelocity, targetFlywheelVelocity));
 
             double turretPIDfOutput;

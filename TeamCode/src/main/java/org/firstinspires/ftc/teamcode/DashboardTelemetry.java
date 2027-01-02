@@ -126,6 +126,8 @@ public class DashboardTelemetry {
         packet.put("hood/targetAngleDeg", Math.toDegrees(shooter.hoodAngle));
         packet.put("hood/servoPos", shooter.hoodServo.getPosition());
 
+        packet.put("goal/distance", shooter.interplutSotm.d());
+
         // SOTM
 //        if (shooter.sotm != null) {
 //            double sotmDist = shooter.sotm.d();
